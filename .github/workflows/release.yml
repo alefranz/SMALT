@@ -107,7 +107,11 @@ jobs:
 
       - name: Publish package to NuGet.org
         run: |
-          dotnet nuget push "artifacts/*.*pkg" \
+          dotnet nuget push "artifacts/*.nupkg" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --skip-duplicate
+          dotnet nuget push "artifacts/*.snupkg" \
             --source https://api.nuget.org/v3/index.json \
             --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --skip-duplicate
