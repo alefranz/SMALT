@@ -35,6 +35,10 @@
   --vp-home-hero-image-filter: blur(56px);
 }
 
+.VPHero .tagline strong {
+  font-weight: 700;
+}
+
 .VPHero .image-src,
 .vp-doc img[alt="SMALT logo"] {
   border-radius: 16px;
