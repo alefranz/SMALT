@@ -14,7 +14,7 @@
     <Copyright>Copyright (c) 2026 Alessio Franceschelli</Copyright>
     <Product>SMALT</Product>
     <Title>SMALT</Title>
-    <Description>SMALT is a .NET testing library for OpenTelemetry metrics and traces (activities and metric measurements). Capture the instrumentation emitted by your application at the .NET instrumentation boundary and inspect it with ordinary test assertions. It computes no aggregates and does not validate an OpenTelemetry SDK, exporter, collector or observability backend. For Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT).</Description>
+    <Description>SMALT (Spans and Metrics Assertion Library for Testing) is a .NET testing library for OpenTelemetry spans and metrics (activities and metric measurements). Capture the instrumentation emitted by your application at the .NET instrumentation boundary and inspect it with ordinary test assertions. It computes no aggregates and does not validate an OpenTelemetry SDK, exporter, collector or observability backend. For Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/alefranz/SMALT</PackageProjectUrl>
     <!-- The SDK reads `RepositoryUrl` (not a `Package*`-prefixed form) into the

@@ -4,7 +4,7 @@
 <img align="right" width="256" height="256" src="logo_large.png" alt="A blue magnifying glass inspecting cyan and white telemetry trace bars with an orange dot and a white checkmark, set against a dark navy background" />
 <!-- markdownlint-enable no-inline-html -->
 
-_Testing Library for .NET OpenTelemetry Metrics and Traces._
+_Spans and Metrics Assertion Library for Testing._
 
 [![SMALT NuGet](https://img.shields.io/nuget/v/SMALT?label=SMALT&logo=nuget)](https://www.nuget.org/packages/SMALT/)
 

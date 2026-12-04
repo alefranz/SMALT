@@ -1,8 +1,9 @@
 # SMALT API reference
 
-**Status:** Reference for the public API of **SMALT** — a .NET testing library for
-OpenTelemetry metrics and traces (activities and metric measurements), companion
-to [MELT](https://github.com/alefranz/MELT) for logging — against **`SMALT`
+**Status:** Reference for the public API of **SMALT** (_Spans and Metrics
+Assertion Library for Testing_) — a .NET testing library for OpenTelemetry spans
+and metrics (activities and metric measurements), companion to
+[MELT](https://github.com/alefranz/MELT) for logging — against **`SMALT`
 `0.1.0`**.
 Assembly and root namespace **`SMALT`**; target framework **`net10.0`**; zero
 package dependencies; MIT licence. See the [guide](guide.md) for usage examples,

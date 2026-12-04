@@ -2,10 +2,11 @@
 
 <img src="../logo_large.png" alt="SMALT logo" width="256" height="256">
 
-**SMALT** is a .NET testing library for OpenTelemetry metrics and traces
-(activities and metric measurements). Capture the instrumentation your
-application emits and inspect it with ordinary test assertions. No OpenTelemetry
-collector or observability backend is needed for these tests.
+**SMALT** (_Spans and Metrics Assertion Library for Testing_) is a .NET testing
+library for OpenTelemetry spans and metrics (activities and metric measurements).
+Capture the instrumentation your application emits and inspect it with ordinary
+test assertions. No OpenTelemetry collector or observability backend is needed
+for these tests.
 
 SMALT works at the .NET instrumentation boundary: it can capture what your code
 emits through `ActivitySource` and `Meter` — completed activities at stop, and raw

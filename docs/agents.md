@@ -1,8 +1,9 @@
 # SMALT — reference for AI agents
 
-**Status:** Compact, versioned reference for AI agents writing tests with **SMALT** —
-a .NET testing library for OpenTelemetry metrics and traces (activities and metric
-measurements), companion to [MELT](https://github.com/alefranz/MELT) for logging.
+**Status:** Compact, versioned reference for AI agents writing tests with **SMALT**
+(_Spans and Metrics Assertion Library for Testing_) — a .NET testing library for
+OpenTelemetry spans and metrics (activities and metric measurements), companion to
+[MELT](https://github.com/alefranz/MELT) for logging.
 Describes **`SMALT` `0.1.0`**. Target framework **`net10.0`**; zero dependencies; MIT licence. The
 full API reference is [api.md](api.md). See the [guide](guide.md) for examples
 and the [design decisions](design/api-decision.md) for API rationale.
