@@ -5,12 +5,12 @@
   supplies both listener APIs, and consumers can choose their test framework.
   Examples can use companion packages without adding core dependencies.
 - Declare the MIT licence in package metadata. Pack the licence, README and icon
-  at the package root. Use absolute URLs pinned to the release tag for repository
-  links in the packed README and release notes so they resolve on NuGet.org.
+  at the package root. Use absolute links to the documentation site in the
+  packed README and release notes so they resolve on NuGet.org.
   Use the SDK's `RepositoryUrl` property to record source provenance in the nuspec.
 - Start at `0.1.0` to leave room for API changes based on early feedback.
   Keep the package version and Git tag aligned for each release.
 
 See the [project file](../../src/SMALT/SMALT.csproj) for the manifest, the
-[support policy](../support.md) for supported runtimes, and the
+[compatibility page](../support.md) for supported runtimes, and the
 [CI guide](../../ci/README.md) for packed-consumer verification.

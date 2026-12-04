@@ -47,7 +47,7 @@ jobs:
           dotnet pack src/SMALT/SMALT.csproj -c Release -o examples/packages
 
       # The packed consumer restores SMALT from the local feed into
-      # the isolated cache and runs the README quick starts plus the
+      # the isolated cache and runs the documented quick starts plus the
       # portable contract checks — including a test proving the running
       # runtime matches the target framework.
       - name: Packed consumer on .NET 10 (net10.0)
