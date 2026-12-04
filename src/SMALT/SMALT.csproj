@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Packaging (see docs/design/packaging.md) -->
+    <IsPackable>true</IsPackable>
+    <AssemblyName>SMALT</AssemblyName>
+    <RootNamespace>SMALT</RootNamespace>
+    <PackageId>SMALT</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Alessio Franceschelli</Authors>
+    <Copyright>Copyright (c) 2026 Alessio Franceschelli</Copyright>
+    <Product>SMALT</Product>
+    <Title>SMALT</Title>
+    <Description>SMALT is a .NET testing library for OpenTelemetry metrics and traces (activities and metric measurements). Capture the instrumentation emitted by your application at the .NET instrumentation boundary and inspect it with ordinary test assertions. It computes no aggregates and does not validate an OpenTelemetry SDK, exporter, collector or observability backend. For Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/alefranz/SMALT</PackageProjectUrl>
+    <!-- The SDK reads `RepositoryUrl` (not a `Package*`-prefixed form) into the
+         nuspec's <repository> element — see docs/design/packaging.md. -->
+    <RepositoryUrl>https://github.com/alefranz/SMALT</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>testing;activities;metrics;opentelemetry;diagnostics;telemetry</PackageTags>
+    <PackageIcon>logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>SMALT 0.1.0: one combined TestTelemetryCollector — completed-activity capture (ActivityRecord snapshots, nested correlation through typed TraceId/SpanId relations), raw measurement capture (MeasurementRecord snapshots), Clear() reset of both captured buffers, and explicit PullObservableInstruments() — verified on .NET 10 and .NET 11 with packed-consumer CI and anti-masking checks, zero dependencies, MIT licence. Validates emitted .NET instrumentation only (no OpenTelemetry SDK aggregation, exporter or backend validation); for Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT). Full detail: https://github.com/alefranz/SMALT/blob/v0.1.0/docs/release-notes.md</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Packed at the package root; the licence is declared as the expression above. -->
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\..\logo.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

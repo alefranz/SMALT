@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+
+# Local NuGet feeds populated by the pack steps (examples and packed CI
+# consumer), and the fresh package cache the examples recipe restores into
+examples/packages/
+ci/packages/
+examples/nuget-cache/
+
+# Isolated NuGet package caches (CI env override and local ci/README.md
+# instructions)
+.nuget-packages-ci/
+.nuget-packages/
+
+# IDE and tooling noise
+.vs/
+.idea/
+*.user
+
+# Test results
+TestResults/

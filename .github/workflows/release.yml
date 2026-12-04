@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+# Least-privilege default: only the publish job receives id-token: write to
+# request a short-lived NuGet.org OIDC token.
+permissions:
+  contents: read
+
+# Isolate every restore from the runner's default global cache so a stale or
+# public SMALT copy can never mask the freshly packed package (see ci/README.md).
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget-packages
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install .NET 10 and 11 SDKs
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      # Keep the Git release tag and package version aligned (docs/design/packaging.md).
+      - name: Verify release tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          csproj_version="$(sed -n 's/^[[:space:]]*<Version>\(.*\)<\/Version>[[:space:]]*$/\1/p' src/SMALT/SMALT.csproj | head -n 1)"
+          if [ -z "$csproj_version" ]; then
+            echo "Could not read <Version> from src/SMALT/SMALT.csproj" >&2
+            exit 1
+          fi
+          if [ "$RELEASE_TAG" != "v$csproj_version" ]; then
+            echo "Release tag '$RELEASE_TAG' does not match src/SMALT/SMALT.csproj version 'v$csproj_version'" >&2
+            exit 1
+          fi
+          echo "Verified release tag $RELEASE_TAG matches package version $csproj_version"
+
+      - name: Core suite
+        run: dotnet test SMALT.slnx
+
+      # Pack once into artifacts/ and copy that exact .nupkg into both local
+      # feeds so the published artifact is byte-identical to the tested package.
+      - name: Pack SMALT
+        run: |
+          dotnet pack src/SMALT/SMALT.csproj -c Release -o artifacts
+          mkdir -p ci/packages examples/packages
+          cp artifacts/SMALT.*.nupkg ci/packages/
+          cp artifacts/SMALT.*.nupkg examples/packages/
+
+      - name: Packed consumer on .NET 10 (net10.0)
+        run: dotnet test ci/packed-consumer/SMALT.PackedConsumer.csproj -f net10.0
+
+      - name: Packed consumer on .NET 11 (net11.0)
+        run: dotnet test ci/packed-consumer/SMALT.PackedConsumer.csproj -f net11.0
+
+      - name: Anti-masking checks
+        run: bash ci/verify-packed-consumer.sh
+
+      - name: Examples against the fresh pack
+        run: dotnet test examples/SMALT.Examples.slnx
+
+      - name: Upload verified package
+        uses: actions/upload-artifact@v4
+        with:
+          name: smalt-package
+          path: artifacts/SMALT.*.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download verified package
+        uses: actions/download-artifact@v4
+        with:
+          name: smalt-package
+          path: artifacts
+
+      # Authenticate via NuGet.org Trusted Publishing (OIDC) for a short-lived API key.
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: AleFranz
+
+      - name: Publish package to NuGet.org
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --skip-duplicate

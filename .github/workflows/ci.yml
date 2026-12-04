@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least-privilege: the workflow only reads the checked-out content and needs
+# no secrets or write scopes.
+permissions:
+  contents: read
+
+# Every restore in the job uses a cache outside the runner's default global
+# location, so a stale SMALT copy can never mask the freshly packed
+# package (anti-masking; see ci/README.md).
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget-packages
+
+jobs:
+  core-consumer-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Both SDKs share one root, so each TFM of the packed consumer runs on
+      # its corresponding runtime natively (no roll-forward needed).
+      - name: Install .NET 10 and 11 SDKs
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      # Core suite (133 tests, net10.0) on the .NET 10 runtime.
+      - name: Core suite
+        run: dotnet test SMALT.slnx
+
+      # Pack SMALT once into both local feeds: ci/packages
+      # for the packed consumer, examples/packages for the examples.
+      - name: Pack SMALT
+        run: |
+          dotnet pack src/SMALT/SMALT.csproj -c Release -o ci/packages
+          dotnet pack src/SMALT/SMALT.csproj -c Release -o examples/packages
+
+      # The packed consumer restores SMALT from the local feed into
+      # the isolated cache and runs the README quick starts plus the
+      # portable contract checks — including a test proving the running
+      # runtime matches the target framework.
+      - name: Packed consumer on .NET 10 (net10.0)
+        run: dotnet test ci/packed-consumer/SMALT.PackedConsumer.csproj -f net10.0
+
+      - name: Packed consumer on .NET 11 (net11.0)
+        run: dotnet test ci/packed-consumer/SMALT.PackedConsumer.csproj -f net11.0
+
+      # Fail the run if a project reference, a cached public package or a
+      # stale cache copy could be masking the freshly packed package.
+      - name: Anti-masking checks
+        run: bash ci/verify-packed-consumer.sh
+
+      # The executable examples consume the same fresh pack (16 tests, plus
+      # the MELT correlation test).
+      - name: Examples against the fresh pack
+        run: dotnet test examples/SMALT.Examples.slnx

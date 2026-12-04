@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The packed-consumer CI exercises the packed SMALT
+         package on both runtimes: net10.0 on .NET 10 and net11.0 on
+         .NET 11. It is kept out of SMALT.slnx, so the core suite is
+         unaffected. See ci/README.md. -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SMALT resolves ONLY from the local feed in NuGet.config
+         (the feed is populated by the fresh pack step) — never from a
+         project reference, the global cache or a public feed. The
+         xUnit stack comes from nuget.org; it is never a SMALT dependency. -->
+    <PackageReference Include="SMALT" Version="0.1.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

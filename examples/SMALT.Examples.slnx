@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/SMALT.Examples/">
+    <Project Path="SMALT.Examples/SMALT.Examples.csproj" />
+  </Folder>
+  <Folder Name="/SMALT.Examples.MeltCorrelation/">
+    <Project Path="SMALT.Examples.MeltCorrelation/SMALT.Examples.MeltCorrelation.csproj" />
+  </Folder>
+</Solution>
