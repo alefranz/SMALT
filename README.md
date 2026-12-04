@@ -6,7 +6,9 @@
 
 [![NuGet](https://img.shields.io/nuget/v/SMALT?logo=nuget)](https://www.nuget.org/packages/SMALT/)
 
-SMALT lets you test the activities (OpenTelemetry spans) and metric measurements your .NET code emits. Capture them from an `ActivitySource` or `Meter` and use your usual test assertions. These tests run without an OpenTelemetry SDK or backend.
+SMALT lets you test the activities (OpenTelemetry spans) and metric measurements your .NET code emits. It captures them from an `ActivitySource` or `Meter` without an OpenTelemetry SDK or backend.
+
+SMALT was inspired by [MELT](https://github.com/alefranz/MELT), the library for testing logs emitted through `Microsoft.Extensions.Logging`. Both libraries let you capture what your code emits and check it with your usual test assertions.
 
 ## Getting started
 
@@ -54,4 +56,3 @@ Run `dotnet test`. The activity is captured when the `using` block ends. In your
 - [Guide](https://alefranz.github.io/SMALT/guide) · Capture metrics, test your own code and troubleshoot missing records.
 - [API reference](https://alefranz.github.io/SMALT/api) · Look up collector methods and record properties.
 - [Release notes](https://alefranz.github.io/SMALT/release-notes)
-- [MELT](https://github.com/alefranz/MELT) · Test `Microsoft.Extensions.Logging` output.
