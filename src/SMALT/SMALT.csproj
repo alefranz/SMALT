@@ -14,7 +14,7 @@
     <Copyright>Copyright (c) 2026 Alessio Franceschelli</Copyright>
     <Product>SMALT</Product>
     <Title>SMALT</Title>
-    <Description>SMALT (Spans and Metrics Assertion Library for Testing) is a .NET testing library for OpenTelemetry spans and metrics (activities and metric measurements). Capture the instrumentation emitted by your application at the .NET instrumentation boundary and inspect it with ordinary test assertions. It computes no aggregates and does not validate an OpenTelemetry SDK, exporter, collector or observability backend. For Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT).</Description>
+    <Description>SMALT (Spans and Metrics Assertion Library for Testing) captures the activities (OpenTelemetry spans) and metric measurements your .NET code emits. Inspect them with your usual test assertions.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/alefranz/SMALT</PackageProjectUrl>
     <!-- The SDK reads `RepositoryUrl` (not a `Package*`-prefixed form) into the
@@ -24,7 +24,7 @@
     <PackageTags>testing;activities;metrics;opentelemetry;diagnostics;telemetry</PackageTags>
     <PackageIcon>logo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>SMALT 0.1.0: one combined TestTelemetryCollector — completed-activity capture (ActivityRecord snapshots, nested correlation through typed TraceId/SpanId relations), raw measurement capture (MeasurementRecord snapshots), Clear() reset of both captured buffers, and explicit PullObservableInstruments() — verified on .NET 10 and .NET 11 with packed-consumer CI and anti-masking checks, zero dependencies, MIT licence. Validates emitted .NET instrumentation only (no OpenTelemetry SDK aggregation, exporter or backend validation); for Microsoft.Extensions.Logging, use MELT (https://github.com/alefranz/MELT). Full detail: https://github.com/alefranz/SMALT/blob/v0.1.0/docs/release-notes.md</PackageReleaseNotes>
+    <PackageReleaseNotes>Initial release. Capture completed activities and raw metric measurements, pull observable instruments and clear captures between test steps. https://alefranz.github.io/SMALT/release-notes</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

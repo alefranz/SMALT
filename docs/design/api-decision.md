@@ -9,21 +9,19 @@ Use one disposable `TestTelemetryCollector` per scenario. Configure activities,
 metrics or both through `Create`. One collector gives a test one lifetime and one
 place to inspect related telemetry.
 
-Create each runtime listener only if its signal has a selected name. This avoids
-unnecessary global registration. In particular, an activity-only test does not
-construct a `MeterListener` and initialise the runtime's metrics machinery.
+Create a runtime listener only for a signal with a selected name. An
+activity-only test can run without initialising the runtime's metrics machinery.
 
 ## 2. Direct access to captured records
 
-Expose `Activities` and `Measurements` on the collector. Application code emits
-through ordinary .NET sources and meters, so there is no collector or separate
-sink to pass into the system under test. Consumers use their own assertions.
+Expose `Activities` and `Measurements` on the collector so tests can use their
+usual assertions. Application code emits through the .NET sources and meters
+it already uses.
 
 ## 3. Selection and sampling
 
-- Match source and meter names using ordinal equality. Selections are additive
-  and frozen when the configuration callback returns. A retained options object
-  cannot alter a running collector.
+- Match source and meter names using ordinal equality. Copy the selected names
+  when the configuration callback returns so each collector keeps its own set.
 - Use `AllData` in both activity sampling callbacks. This requests the details
   needed for assertions without asking the runtime to set `Recorded`.
   `SampleUsingParentId` also covers hierarchical parent-id starts.
@@ -59,8 +57,9 @@ Assert on typed `TraceId` and `ParentSpanId`/`SpanId` for ordinary nested
 starts under a live W3C parent, without an explicit parent or identifier
 pre-read. For other starts, the [activity snapshot tests](../../tests/SMALT.Tests/ActivitySnapshotTests.cs)
 record runtime observations. The live activity's `Recorded` bit and the flags
-in `ParentId` can differ. The full flag byte can also vary across runtimes.
-Assert on the specific flag your application depends on.
+in `ParentId` can differ. .NET 11 sets `RandomTraceId` (`0x02`) on W3C roots
+with runtime-generated trace IDs. Assert on the flag your application depends
+on, such as `Recorded` (`0x01`). [Example assertion](../testing-patterns.md#check-sampling-and-trace-flags)
 
 ## 5. Reads, reset and disposal
 
