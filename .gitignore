@@ -21,3 +21,8 @@ examples/nuget-cache/
 
 # Test results
 TestResults/
+
+# Documentation site (VitePress)
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
