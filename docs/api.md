@@ -4,7 +4,7 @@ All six types are in the `SMALT` namespace. For a first test, see [Getting start
 
 ## TestTelemetryCollector
 
-Create one disposable collector for a test scenario. It can listen for activities, metrics or both.
+Create one disposable collector directly in the test. It listens for activities, metrics or both independently of the application's dependency injection container.
 
 | Member | Behaviour |
 | --- | --- |
@@ -26,11 +26,13 @@ Use these methods inside the callback passed to `Create`. Each method returns th
 | `TestTelemetryOptions ListenToActivitySource(string name)` | Adds an exact `ActivitySource.Name` to the selection. |
 | `TestTelemetryOptions ListenToMeter(string name)` | Adds an exact `Meter.Name` to the selection. The collector subscribes to instruments published by that meter. |
 
-Names are matched using ordinal equality. Both methods throw `ArgumentException` for a null, empty or whitespace-only name. Duplicate names are treated as one selection. The collector copies the selections when the callback returns. It can discover existing sources and instruments and captures future emissions.
+Names are matched using ordinal equality. Prefixes and characters such as `*` are treated literally. Selecting a meter subscribes to its instruments. To check a particular instrument, filter `Measurements` by `InstrumentName`.
+
+Both methods throw `ArgumentException` for a null, empty or whitespace-only name. Duplicate names are treated as one selection. The collector copies the selections when the callback returns. It can discover existing sources and instruments and captures future emissions.
 
 ## ActivityRecord
 
-A snapshot of an activity taken when it stops. SMALT requests `ActivitySamplingResult.AllData` for selected sources so that tags and events can be collected. This sampling request leaves the `Recorded` decision to the runtime and any other listeners.
+A snapshot of an activity taken when it stops. SMALT requests `ActivitySamplingResult.AllData` for selected sources so that tags and events can be collected without setting the `Recorded` bit. [See the sampling examples and runtime differences.](testing-patterns.md#check-sampling-and-trace-flags)
 
 | Property | Type | Meaning |
 | --- | --- | --- |
@@ -83,4 +85,8 @@ A snapshot of one measurement delivered by an instrument.
 
 ## Tags and snapshots
 
+`Tags`, `SpanEvents` and `Links` are read-only snapshot collections. Their backing storage is private and the wrappers expose only read-only collection interfaces.
+
 SMALT copies tag entries when it captures a record, including the tags on activity events and links. Each key keeps its last value. Null keys are skipped and empty-string keys are retained. Tag values are copied as references when they are reference types, so changes to a mutable tag object can still be visible through an earlier record.
+
+For listener and snapshot details, see the [API design notes](design/api-decision.md).

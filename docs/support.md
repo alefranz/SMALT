@@ -7,7 +7,9 @@
 | Package dependencies | None |
 | Licence | MIT |
 
-The package uses the framework's built-in `ActivitySource` and `Meter` APIs. A .NET 11 test project uses the same library assembly as a .NET 10 test project. Choose any test framework.
+The package uses the framework's built-in `ActivitySource` and `Meter` APIs. A .NET 11 test project uses the same library assembly as a .NET 10 test project. Projects targeting .NET 8, .NET 9, .NET Framework or .NET Standard need to move to .NET 10 or later to use the package.
+
+W3C trace flags can differ between .NET 10 and .NET 11. When checking the recorded bit, use `ActivityTraceFlags.Recorded`. [See the sampling details.](testing-patterns.md#check-sampling-and-trace-flags)
 
 ## What SMALT captures
 

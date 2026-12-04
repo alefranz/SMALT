@@ -93,7 +93,7 @@ using var telemetry = TestTelemetryCollector.Create(options => options
     .ListenToMeter("MyApp.Orders"));
 ```
 
-Use `Tags` to check attributes, `SpanEvents` to check events on a span and `Links` to inspect linked spans. For ordinary nested W3C activities, you can compare the child's `TraceId` with the parent's `TraceId` and the child's `ParentSpanId` with the parent's `SpanId`. [See the async and dependency injection tests.](../examples/SMALT.Examples/AsyncAndDiUsage.cs)
+A source or meter can already exist when you create the collector, including static fields used by the application. [See testing patterns for dependency injection and shared names.](testing-patterns.md#capture-static-sources-and-meters)
 
 ## Read an observable instrument
 
@@ -131,14 +131,15 @@ Use `telemetry.Clear()` after setup if it emitted records you want to discard. I
 
 | Symptom | What to check |
 | --- | --- |
-| An activity is missing | Register the collector before the activity starts, match the source name and let the activity stop before asserting. |
+| `StartActivity()` returns `null` | The runtime creates an activity only if a listener requests it. Create the collector before starting the activity and check the exact source name. |
+| A started activity is missing | Capture happens at stop. A `using var activity` declared in the test method lives until the end of that scope. Put it in a nested `using` block or call `Stop()` before asserting. |
+| Code guarded by `activity.Recorded` did not run | SMALT requests `AllData`, which collects tags and events without setting the recorded bit. [Check sampling and trace flags.](testing-patterns.md#check-sampling-and-trace-flags) |
 | A measurement is missing | Register the collector before the measurement is recorded and match the meter name, which belongs to the `Meter`, rather than the instrument name. Call `PullObservableInstruments()` for an observable instrument. |
-| There are extra records | Select names unique to the scenario where possible. Listeners are process-wide, so tests using the same source or meter name can see each other's emissions. If two tests must capture the same fixed name, run them serially. |
+| There are extra records | Select names unique to the scenario where possible. If tests must use a fixed name, group them so they run serially. [Isolate tests that share a name.](testing-patterns.md#isolate-tests-that-share-a-name) |
 | The counter value looks wrong | Check which individual call produced the measurement. Several calls to `Add(1)` produce several records with a value of `1`. |
 
 ## More examples
 
-- [Span events, links and tags](../examples/SMALT.Examples/EventsLinksAndTags.cs)
+- [Testing patterns](testing-patterns.md) · Dependency injection, span events and links, trace flags, histograms and MELT correlation.
 - [Filtering noisy sources and meters](../examples/SMALT.Examples/SelectionAndNoisySources.cs)
-- [Correlating activities with MELT logs](../examples/SMALT.Examples.MeltCorrelation/ActivityLogCorrelation.cs)
 - [Run the example projects](../examples/README.md)

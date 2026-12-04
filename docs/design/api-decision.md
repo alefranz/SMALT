@@ -57,8 +57,9 @@ Assert on typed `TraceId` and `ParentSpanId`/`SpanId` for ordinary nested
 starts under a live W3C parent, without an explicit parent or identifier
 pre-read. For other starts, the [activity snapshot tests](../../tests/SMALT.Tests/ActivitySnapshotTests.cs)
 record runtime observations. The live activity's `Recorded` bit and the flags
-in `ParentId` can differ. The full flag byte can also vary across runtimes.
-Assert on the specific flag your application depends on.
+in `ParentId` can differ. .NET 11 sets `RandomTraceId` (`0x02`) on W3C roots
+with runtime-generated trace IDs. Assert on the flag your application depends
+on, such as `Recorded` (`0x01`). [Example assertion](../testing-patterns.md#check-sampling-and-trace-flags)
 
 ## 5. Reads, reset and disposal
 

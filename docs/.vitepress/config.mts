@@ -118,9 +118,17 @@ export default defineConfig({
         text: 'SMALT',
         items: [
           { text: 'Getting started', link: '/guide' },
+          { text: 'Testing patterns', link: '/testing-patterns' },
           { text: 'API reference', link: '/api' },
           { text: 'Compatibility', link: '/support' },
           { text: 'Release notes', link: '/release-notes' }
+        ]
+      },
+      {
+        text: 'Design notes',
+        collapsed: true,
+        items: [
+          { text: 'API decisions', link: '/design/api-decision' }
         ]
       }
     ],
