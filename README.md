@@ -1,5 +1,13 @@
 # SMALT
 
+<!-- markdownlint-disable no-inline-html -->
+<img align="right" width="256" height="256" src="logo_large.png" alt="A blue magnifying glass inspecting cyan and white telemetry trace bars with an orange dot and a white checkmark, set against a dark navy background" />
+<!-- markdownlint-enable no-inline-html -->
+
+_Testing Library for .NET OpenTelemetry Metrics and Traces._
+
+[![SMALT NuGet](https://img.shields.io/nuget/v/SMALT?label=SMALT&logo=nuget)](https://www.nuget.org/packages/SMALT/)
+
 A minimal .NET 10 testing library for OpenTelemetry metrics and traces — letting tests capture completed activities and raw metric measurements from explicitly named `ActivitySource` and `Meter` instances and inspect them with ordinary assertions. SMALT validates emitted .NET instrumentation at the `System.Diagnostics` / `System.Diagnostics.Metrics` boundary; it computes no aggregates and does not run or validate an OpenTelemetry SDK, exporter, collector or observability backend. For `Microsoft.Extensions.Logging`, use its companion library [MELT](https://github.com/alefranz/MELT).
 
 ## Installation
