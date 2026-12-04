@@ -130,7 +130,8 @@ export default defineConfig({
         items: [
           { text: 'API decisions', link: '/design/api-decision' }
         ]
-      }
+      },
+      { text: 'MELT for logs', link: 'https://github.com/alefranz/MELT' }
     ],
 
     outline: {
