@@ -8,6 +8,8 @@
     <IsPackable>true</IsPackable>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <AssemblyName>SMALT</AssemblyName>
     <RootNamespace>SMALT</RootNamespace>
     <PackageId>SMALT</PackageId>
@@ -28,6 +30,14 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>Initial release. Capture completed activities and raw metric measurements, pull observable instruments and clear captures between test steps. https://alefranz.github.io/SMALT/release-notes</PackageReleaseNotes>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Packed at the package root; the licence is declared as the expression above. -->
