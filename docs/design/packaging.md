@@ -10,6 +10,14 @@
   Use the SDK's `RepositoryUrl` property to record source provenance in the nuspec.
 - Start at `0.1.0` to leave room for API changes based on early feedback.
   Keep the package version and Git tag aligned for each release.
+- Publish portable PDBs in a separate NuGet symbol package (`.snupkg`). NuGet.org
+  can serve those symbols to debuggers without adding their size to the regular
+  package download. The release workflow uploads and pushes the `.nupkg` and
+  `.snupkg` produced by the same pack operation.
+- Configure the GitHub Source Link provider as a private build dependency so
+  portable PDBs map source locations to the package's exact repository commit.
+  Publish repository metadata, embed untracked sources in PDBs, and enable
+  deterministic source paths on GitHub Actions builds.
 
 See the [project file](../../src/SMALT/SMALT.csproj) for the manifest, the
 [compatibility page](../support.md) for supported runtimes, and the
