@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <!-- Packaging (see docs/design/packaging.md) -->
     <IsPackable>true</IsPackable>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <AssemblyName>SMALT</AssemblyName>
     <RootNamespace>SMALT</RootNamespace>
     <PackageId>SMALT</PackageId>
