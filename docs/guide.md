@@ -2,6 +2,8 @@
 
 SMALT captures activities from `ActivitySource` and raw measurements from `Meter`. Use it to check the telemetry your application emits with your usual test framework.
 
+For logs emitted through `Microsoft.Extensions.Logging`, use SMALT's companion testing library, [MELT](https://github.com/alefranz/MELT).
+
 ## Install SMALT
 
 In an existing test project targeting .NET 10 or later, run `dotnet add package SMALT`. For a fresh xUnit project, run these commands from an empty directory.
