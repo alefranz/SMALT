@@ -2,6 +2,10 @@
   <Folder Name="/SMALT.Examples/">
     <Project Path="SMALT.Examples/SMALT.Examples.csproj" />
   </Folder>
+  <Folder Name="/SMALT.Examples.AspNetCore/">
+    <Project Path="SMALT.Examples.AspNetCore/SMALT.Examples.AspNetCore.csproj" />
+    <Project Path="SMALT.Examples.AspNetCore.Tests/SMALT.Examples.AspNetCore.Tests.csproj" />
+  </Folder>
   <Folder Name="/SMALT.Examples.MeltCorrelation/">
     <Project Path="SMALT.Examples.MeltCorrelation/SMALT.Examples.MeltCorrelation.csproj" />
   </Folder>

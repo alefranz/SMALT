@@ -143,5 +143,6 @@ Use `telemetry.Clear()` after setup if it emitted records you want to discard. I
 ## More examples
 
 - [Testing patterns](testing-patterns.md) · Dependency injection, span events and links, trace flags, histograms and MELT correlation.
+- [ASP.NET Core integration test example (WebApplicationFactory)](../examples/SMALT.Examples.AspNetCore.Tests/OrdersEndpointTests.cs)
 - [Filtering noisy sources and meters](../examples/SMALT.Examples/SelectionAndNoisySources.cs)
 - [Run the example projects](../examples/README.md)
