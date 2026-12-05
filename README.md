@@ -22,6 +22,8 @@ dotnet add package SMALT
 
 Replace `UnitTest1.cs` with this test.
 
+### Capture an activity
+
 ```csharp
 using System.Diagnostics;
 using SMALT;
@@ -51,8 +53,41 @@ public class ActivityQuickStart
 
 Run `dotnet test`. The activity is captured when the `using` block ends. In your own test, select the exact name your application uses and call the code that emits the activity.
 
+### Capture a metric
+
+```csharp
+using System.Collections.Generic;
+using System.Diagnostics.Metrics;
+using SMALT;
+using Xunit;
+
+public class MetricQuickStart
+{
+    [Fact]
+    public void RecordsAnOrderMeasurement()
+    {
+        const string meterName = "Example.OrderMetrics";
+        using var telemetry = TestTelemetryCollector.Create(options =>
+            options.ListenToMeter(meterName));
+
+        using var meter = new Meter(meterName);
+        var counter = meter.CreateCounter<long>("orders.processed");
+        counter.Add(1, new KeyValuePair<string, object?>("order.type", "standard"));
+
+        var measurement = Assert.Single(telemetry.Measurements);
+        Assert.Equal("orders.processed", measurement.InstrumentName);
+        Assert.Equal(1L, Assert.IsType<long>(measurement.Value));
+        Assert.Equal("standard", Assert.IsType<string>(measurement.Tags["order.type"]));
+    }
+}
+```
+
+Each recording produces a `MeasurementRecord` with its original numeric type preserved, and a single collector can listen to both activity sources and meters together.
+
 ## Documentation
 
-- [Guide](https://alefranz.github.io/SMALT/guide) · Capture metrics, test your own code and troubleshoot missing records.
+- [Guide](https://alefranz.github.io/SMALT/guide) · Test your own code, pull observable instruments and troubleshoot missing records.
+- [Testing patterns](https://alefranz.github.io/SMALT/testing-patterns) · Dependency injection, shared static names, span events and links, histograms and MELT correlation.
 - [API reference](https://alefranz.github.io/SMALT/api) · Look up collector methods and record properties.
+- [Examples](https://github.com/alefranz/SMALT/tree/main/examples) · Runnable xUnit projects covering activities, metrics, observables and MELT log correlation.
 - [Release notes](https://alefranz.github.io/SMALT/release-notes)
