@@ -66,5 +66,28 @@ namespace SMALT.Examples.Inspection
             Assert.Equal(2, record.Tags["retry.count"]);
             Assert.Equal("timeout", record.Tags["retry.reason"]);
         }
+
+        [Fact]
+        public void StatusDescriptionAndKindAreCapturedAlongsideRecordedException()
+        {
+            const string sourceName = "SMALT.Examples.Inspection.StatusAndKind";
+
+            using var telemetry = TestTelemetryCollector.Create(options =>
+                options.ListenToActivitySource(sourceName));
+            using var source = new ActivitySource(sourceName);
+
+            using var activity = source.StartActivity("ChargePayment", ActivityKind.Client);
+            activity?.AddException(new InvalidOperationException("insufficient funds"));
+            activity?.SetStatus(ActivityStatusCode.Error, "payment declined");
+            activity?.Stop();
+
+            var record = Assert.Single(telemetry.Activities);
+            Assert.Equal(ActivityKind.Client, record.Kind);
+            Assert.Equal(ActivityStatusCode.Error, record.Status);
+            Assert.Equal("payment declined", record.StatusDescription);
+
+            var exception = Assert.Single(record.SpanEvents, spanEvent => spanEvent.Name == "exception");
+            Assert.Equal("insufficient funds", exception.Tags["exception.message"]);
+        }
     }
 }

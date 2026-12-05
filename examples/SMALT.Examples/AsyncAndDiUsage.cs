@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Threading.Tasks;
 using SMALT;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,19 @@ namespace SMALT.Examples.AsyncAndDi
                 activity?.SetTag("order.state", "shipped");
                 activity?.Stop();
             }
+        }
+
+        private sealed class OrderMetrics
+        {
+            private readonly Counter<long> _orders;
+
+            public OrderMetrics(IMeterFactory factory, string meterName)
+            {
+                _orders = factory.Create(new MeterOptions(meterName))
+                    .CreateCounter<long>("orders.processed");
+            }
+
+            public void RecordProcessedOrder() => _orders.Add(1);
         }
 
         [Fact]
@@ -79,6 +93,27 @@ namespace SMALT.Examples.AsyncAndDi
             Assert.Equal(7, record.Tags["order.id"]);
 
             ((IDisposable)provider).Dispose();
+        }
+
+        [Fact]
+        public void MeasurementsEmitWhenTheMeterComesFromAnInjectedMeterFactory()
+        {
+            var meterName = $"SMALT.Examples.DiMeterFactory.{Guid.NewGuid():N}";
+
+            using var telemetry = TestTelemetryCollector.Create(options =>
+                options.ListenToMeter(meterName));
+
+            using var services = new ServiceCollection()
+                .AddMetrics()
+                .AddSingleton(provider => new OrderMetrics(
+                    provider.GetRequiredService<IMeterFactory>(), meterName))
+                .BuildServiceProvider();
+
+            services.GetRequiredService<OrderMetrics>().RecordProcessedOrder();
+
+            var measurement = Assert.Single(telemetry.Measurements);
+            Assert.Equal("orders.processed", measurement.InstrumentName);
+            Assert.Equal(1L, Assert.IsType<long>(measurement.Value));
         }
     }
 }

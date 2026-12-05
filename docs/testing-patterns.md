@@ -10,6 +10,8 @@ Capture is process-wide. Two collectors that select the same name can both see t
 
 For fixed names in xUnit, put the test classes that exercise those names in the same collection by adding `[Collection("Orders telemetry")]` to each class. With xUnit's default collection parallelism, those tests run serially within the assembly. If other collections can emit through the same names, group those tests together too, or use `[CollectionDefinition("Orders telemetry", DisableParallelization = true)]` to run the collection separately from the other collections. [xUnit parallelism guide](https://xunit.net/docs/running-tests-in-parallel)
 
+In other test frameworks with parallel execution enabled, disable parallelism for fixtures or tests that share fixed names: add `[NonParallelizable]` on NUnit test fixtures or methods, or `[DoNotParallelize]` on MSTest test classes, methods, or at the assembly level.
+
 If the application accepts an injected `ActivitySource` or lets you configure its meter name, use a unique name per concurrent test. The collector and the application must use that same name. [Async service and injected activity source example](../examples/SMALT.Examples/AsyncAndDiUsage.cs)
 
 ### Capture metrics from an injected meter factory
@@ -55,9 +57,27 @@ Assert.Equal("orders.processed", measurement.InstrumentName);
 Assert.Equal(1L, Assert.IsType<long>(measurement.Value));
 ```
 
-For fixed names, SMALT matches by name across service providers. Use the test collection pattern above.
+For fixed names, SMALT matches by name across service providers. Use the test collection pattern above. [Async and dependency injection examples](../examples/SMALT.Examples/AsyncAndDiUsage.cs)
 
 ## Inspect spans
+
+### Check span status and kind
+
+Assert on `Kind` (`ActivityKind.Client` or `ActivityKind.Server`), `Status` (`ActivityStatusCode.Error`), and `StatusDescription` to verify error handling and span roles. Calling `activity.AddException(exception)` records an `"exception"` span event without changing `Activity.Status`, so application code sets the status explicitly with `SetStatus(ActivityStatusCode.Error, description)` and tests assert both.
+
+```csharp
+using var activity = source.StartActivity("ChargePayment", ActivityKind.Client);
+activity?.AddException(new InvalidOperationException("insufficient funds"));
+activity?.SetStatus(ActivityStatusCode.Error, "payment declined");
+activity?.Stop();
+
+var span = Assert.Single(telemetry.Activities);
+Assert.Equal(ActivityKind.Client, span.Kind);
+Assert.Equal(ActivityStatusCode.Error, span.Status);
+Assert.Equal("payment declined", span.StatusDescription);
+```
+
+[Events, links, status and tags example](../examples/SMALT.Examples/EventsLinksAndTags.cs)
 
 ### Check events and links
 
@@ -80,6 +100,14 @@ Assert.Equal(linkedSpanId, link.Context.SpanId);
 For a W3C span started under the current activity, find the two records and compare their typed identifiers. The ID strings come from the runtime and can include flags that make a comparison of `child.ParentId` and `parent.Id` unreliable.
 
 ```csharp
+using (var parentActivity = source.StartActivity("Checkout", ActivityKind.Server))
+{
+    using (var childActivity = source.StartActivity("ChargePayment", ActivityKind.Client))
+    {
+        childActivity?.SetTag("payment.provider", "card");
+    }
+}
+
 var parent = Assert.Single(telemetry.Activities, span => span.OperationName == "Checkout");
 var child = Assert.Single(telemetry.Activities, span => span.OperationName == "ChargePayment");
 
@@ -87,11 +115,52 @@ Assert.Equal(parent.TraceId, child.TraceId);
 Assert.Equal(parent.SpanId, child.ParentSpanId);
 ```
 
-For explicit parents, hierarchical IDs and prior reads of the live identifiers, see the [identifier design notes](design/api-decision.md#4-snapshot-ownership).
+For explicit parents, hierarchical IDs and prior reads of the live identifiers, see the [identifier design notes](design/api-decision.md#4-snapshot-ownership) and [Parent-child and trace propagation examples](../examples/SMALT.Examples/ParentChildAndPropagation.cs).
+
+### Propagate an incoming ActivityContext
+
+To test distributed trace propagation, construct an explicit incoming `ActivityContext` (or parse incoming W3C headers with `ActivityContext.Parse(traceparent, tracestate)`) and pass it to `StartActivity`. Assert that the captured server span inherits the incoming trace ID and parent span ID whilst generating its own `SpanId`.
+
+```csharp
+var incomingTraceId = ActivityTraceId.CreateRandom();
+var incomingSpanId = ActivitySpanId.CreateRandom();
+var incomingContext = new ActivityContext(
+    incomingTraceId,
+    incomingSpanId,
+    ActivityTraceFlags.Recorded,
+    isRemote: true);
+
+using (var activity = source.StartActivity("HandleOrder", ActivityKind.Server, incomingContext))
+{
+    activity?.SetTag("order.id", 42);
+}
+
+var span = Assert.Single(telemetry.Activities);
+Assert.Equal(ActivityKind.Server, span.Kind);
+Assert.Equal(incomingTraceId, span.TraceId);
+Assert.Equal(incomingSpanId, span.ParentSpanId);
+Assert.NotEqual(incomingSpanId, span.SpanId);
+```
+
+[Parent-child and trace propagation examples](../examples/SMALT.Examples/ParentChildAndPropagation.cs)
 
 ### Check sampling and trace flags
 
-SMALT requests `ActivitySamplingResult.AllData` so the activity can carry tags and events. This request leaves the `Recorded` bit unset for an otherwise unsampled root with only SMALT listening. If application code checks `activity.Recorded` before emitting some telemetry, arrange for a listener or sampler to record the activity in that test. To check whether the activity requested data for tags and events, inspect `activity.IsAllDataRequested`.
+SMALT requests `ActivitySamplingResult.AllData` so the activity can carry tags and events. This request leaves the `Recorded` bit unset for an otherwise unsampled root with only SMALT listening. To check whether the activity requested data for tags and events, inspect `activity.IsAllDataRequested`.
+
+If application code checks `activity.Recorded` before emitting telemetry, register a second, test-scoped `ActivityListener` that returns `ActivitySamplingResult.AllDataAndRecorded` for that source. SMALT still captures the completed span whilst the recording listener sets the `Recorded` bit.
+
+```csharp
+using var telemetry = TestTelemetryCollector.Create(options =>
+    options.ListenToActivitySource(sourceName));
+using var recordingListener = new ActivityListener
+{
+    ShouldListenTo = source => source.Name == sourceName,
+    Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
+        ActivitySamplingResult.AllDataAndRecorded
+};
+ActivitySource.AddActivityListener(recordingListener);
+```
 
 When you have the live activity, use `activity.Recorded` to check the recorded bit. When checking a captured W3C `Id`, parse the ID and mask with `ActivityTraceFlags.Recorded` (`0x01`). This assertion applies to an isolated root span with only SMALT listening.
 
@@ -113,6 +182,36 @@ Assert.Equal(12.5, Assert.IsType<double>(duration.Value));
 ```
 
 Assert on the individual samples for each instrument. Bucket counts and totals are the responsibility of the metrics pipeline. [Numeric assertion examples](../examples/SMALT.Examples/NumericAssertions.cs) · [Observable instruments example](../examples/SMALT.Examples/ObservableInstruments.cs)
+
+### Pull tagged observable measurements
+
+An observable gauge or counter callback can return multiple `Measurement<T>` values with tags, such as per-queue or per-tenant counts. Call `PullObservableInstruments()` and filter the captured records by tag.
+
+```csharp
+meter.CreateObservableGauge("queue.depth", () => new Measurement<int>[]
+{
+    new(4, new KeyValuePair<string, object?>("queue", "orders")),
+    new(1, new KeyValuePair<string, object?>("queue", "notifications"))
+});
+
+telemetry.PullObservableInstruments();
+
+var orders = Assert.Single(telemetry.Measurements,
+    measurement => measurement.InstrumentName == "queue.depth"
+        && Equals(measurement.Tags["queue"], "orders"));
+Assert.Equal(4, Assert.IsType<int>(orders.Value));
+```
+
+[Observable instruments example](../examples/SMALT.Examples/ObservableInstruments.cs)
+
+## Coexist with the OpenTelemetry SDK
+
+SMALT listens directly to `ActivitySource` and `Meter`, so unit and integration tests do not need the OpenTelemetry SDK or any exporters configured.
+
+When an application or integration test host does configure the OpenTelemetry SDK, SMALT coexists with it because .NET broadcasts activities and measurements independently to all active listeners:
+
+- **Sampling and `Recorded` interaction:** The runtime applies the highest `ActivitySamplingResult` returned across all listeners (`AllDataAndRecorded` > `AllData` > `PropagationData` > `None`). If an OpenTelemetry sampler returns `RecordAndSample`, `activity.Recorded` is `true` even though SMALT returns `AllData`. Conversely, if an OpenTelemetry sampler drops a span, SMALT still captures it via `AllData`.
+- **Assertions under an active SDK:** Tests running alongside a recording OpenTelemetry sampler should not assert that the `Recorded` bit is unset.
 
 ## Correlate spans with MELT logs
 

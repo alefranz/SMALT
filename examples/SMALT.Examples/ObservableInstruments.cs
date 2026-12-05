@@ -65,5 +65,33 @@ namespace SMALT.Examples.Inspection
                    .Select(measurement => measurement.Value)
                    .ToArray());
         }
+
+        [Fact]
+        public void ObservableInstrumentReturningTaggedMeasurementsCapturesEachTaggedSample()
+        {
+            const string meterName = "SMALT.Examples.Inspection.ObservableTagged";
+
+            using var telemetry = TestTelemetryCollector.Create(options =>
+                options.ListenToMeter(meterName));
+            using var meter = new Meter(meterName);
+
+            meter.CreateObservableGauge("queue.depth", () => new Measurement<int>[]
+            {
+                new(4, new KeyValuePair<string, object?>("queue", "orders")),
+                new(1, new KeyValuePair<string, object?>("queue", "notifications"))
+            });
+
+            telemetry.PullObservableInstruments();
+
+            var depths = telemetry.Measurements
+                .Where(measurement => measurement.InstrumentName == "queue.depth")
+                .ToArray();
+
+            Assert.Equal(2, depths.Length);
+            var orders = Assert.Single(depths, m => Equals(m.Tags["queue"], "orders"));
+            var notifications = Assert.Single(depths, m => Equals(m.Tags["queue"], "notifications"));
+            Assert.Equal(4, Assert.IsType<int>(orders.Value));
+            Assert.Equal(1, Assert.IsType<int>(notifications.Value));
+        }
     }
 }
