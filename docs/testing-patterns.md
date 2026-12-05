@@ -225,3 +225,36 @@ LoggingAssert.Contains("SpanId", span.SpanId.ToString(), entry.Properties);
 ```
 
 [Complete MELT correlation example](../examples/SMALT.Examples.MeltCorrelation/ActivityLogCorrelation.cs)
+
+## Test an ASP.NET Core app with WebApplicationFactory
+
+When testing an ASP.NET Core app through `WebApplicationFactory<Program>`, share one factory and `TestTelemetryCollector` per test collection with `DisableParallelization = true` so concurrent test classes cannot mix records emitted through static `ActivitySource` or fixed `Meter` names. Call `telemetry.Clear()` after creating the client (and after any setup requests) so only the target HTTP call's telemetry is asserted.
+
+```csharp
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class OrdersTelemetryCollection : ICollectionFixture<OrdersApiFactory>
+{
+    public const string Name = "Orders API telemetry";
+}
+
+public sealed class OrdersApiFactory : WebApplicationFactory<Program>
+{
+    public TestTelemetryCollector Telemetry { get; } =
+        TestTelemetryCollector.Create(options => options
+            .ListenToActivitySource(OrderService.ActivitySourceName)
+            .ListenToMeter(OrderMetrics.MeterName));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.UseTestLogging(); // Optional: MELT.AspNetCore log correlation
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing) Telemetry.Dispose();
+    }
+}
+```
+
+Ensure spans stop before the endpoint finishes writing the response (for instance with `using var activity` inside the service method) so assertions made immediately after `HttpClient` completes observe every span, error status, `"exception"` event, and metric measurement. You can optionally pair `builder.UseTestLogging()` from `MELT.AspNetCore` with `factory.GetTestLoggerSink()` to correlate `TraceId` and `SpanId` across signals without coupling `SMALT` and `MELT`.
+
+[Minimal ASP.NET Core sample app](../examples/SMALT.Examples.AspNetCore/Program.cs) · [WebApplicationFactory integration tests](../examples/SMALT.Examples.AspNetCore.Tests/OrdersEndpointTests.cs)
