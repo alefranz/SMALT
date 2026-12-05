@@ -1,6 +1,20 @@
 # Examples
 
-These xUnit tests show [how to use SMALT](../docs/guide.md) with activities, metrics and observable instruments. The MELT example shows how to correlate a captured span with application logs.
+These xUnit tests show [how to use SMALT](../docs/guide.md) and apply [testing patterns](../docs/testing-patterns.md) with activities, metrics and observable instruments. The MELT example shows how to correlate a captured span with application logs.
+
+## Example index
+
+| Example | What it demonstrates |
+| --- | --- |
+| [ActivityQuickStart.cs](SMALT.Examples/ActivityQuickStart.cs) | Captures a completed activity and asserts on its operation name and tags. |
+| [MetricQuickStart.cs](SMALT.Examples/MetricQuickStart.cs) | Captures a counter measurement and asserts on its instrument name, typed value and tags. |
+| [AsyncAndDiUsage.cs](SMALT.Examples/AsyncAndDiUsage.cs) | Captures activity tags set across an `await` boundary and tests code resolving an `ActivitySource` from dependency injection. |
+| [EventsLinksAndTags.cs](SMALT.Examples/EventsLinksAndTags.cs) | Inspects custom span events, recorded exceptions (`AddException`), span links and duplicate tag key behaviour. |
+| [NumericAssertions.cs](SMALT.Examples/NumericAssertions.cs) | Verifies preserved numeric types (`int`, `double`, `decimal`) and raw per-recording histogram measurements. |
+| [ObservableInstruments.cs](SMALT.Examples/ObservableInstruments.cs) | Pulls observable gauges and observable up-down counters with `PullObservableInstruments()` and confirms reading `Measurements` does not trigger a pull. |
+| [SamplingDisposalAndInterference.cs](SMALT.Examples/SamplingDisposalAndInterference.cs) | Demonstrates `AllData` sampling without setting the `Recorded` bit, post-disposal inspection, `Clear()` versus `Dispose()`, and isolation between distinct source names. |
+| [SelectionAndNoisySources.cs](SMALT.Examples/SelectionAndNoisySources.cs) | Selects multiple activity sources, ignores unrelated noisy sources, and shows that options are frozen at collector creation. |
+| [ActivityLogCorrelation.cs](SMALT.Examples.MeltCorrelation/ActivityLogCorrelation.cs) | Correlates a span captured by SMALT with structured logs captured by [MELT](https://github.com/alefranz/MELT) via matching `TraceId` and `SpanId` properties. |
 
 ## Run the examples
 

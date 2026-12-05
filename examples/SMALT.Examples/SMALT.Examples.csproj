@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <!-- SMALT resolves from the local feed in ../NuGet.config — pack it first
-         (see docs/guide.md, "Examples"). Microsoft.Extensions.DependencyInjection is
+         (see examples/README.md). Microsoft.Extensions.DependencyInjection is
          an example-only dependency for the DI usage test; it is never a SMALT dependency. -->
     <PackageReference Include="SMALT" Version="0.1.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />

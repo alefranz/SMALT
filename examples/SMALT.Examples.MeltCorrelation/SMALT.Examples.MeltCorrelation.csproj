@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <!-- SMALT resolves from the local feed in ../NuGet.config (pack it first,
-         see docs/guide.md, "Examples"). MELT and the MELT xUnit helpers come from
+         see examples/README.md). MELT and the MELT xUnit helpers come from
          nuget.org — the two packages do not depend on one another. -->
     <PackageReference Include="SMALT" Version="0.1.0" />
     <PackageReference Include="MELT" Version="2.0.1" />
