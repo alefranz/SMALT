@@ -1,4 +1,3 @@
-using System;
 using System.Diagnostics;
 using SMALT;
 using Xunit;
@@ -27,12 +26,41 @@ namespace SMALT.Examples.Lifecycle
 
             // The collector samples with AllData, which requests full data without
             // setting the Recorded bit, so a root activity carries no Recorded bit
-            // from this collector. The default id format is W3C, so the captured
-            // native id is "00-{trace}-{span}-{flags}"; check only the Recorded bit
-            // (0x01) of the flags byte — never the full byte (docs/design/api-decision.md
-            // §3–§4).
-            var flags = Convert.ToByte(record.Id[^2..], 16);
-            Assert.Equal(0x00, flags & 0x01);
+            // from this collector. Parse the captured W3C ID and mask with
+            // ActivityTraceFlags.Recorded rather than checking the entire flags byte,
+            // because other flags such as RandomTraceId on .NET 11 may be set.
+            var context = ActivityContext.Parse(record.Id, traceState: null);
+            Assert.Equal(ActivityTraceFlags.None, context.TraceFlags & ActivityTraceFlags.Recorded);
+        }
+
+        [Fact]
+        public void AnExplicitRecordingListenerEnablesCodeGuardedByRecorded()
+        {
+            const string sourceName = "SMALT.Examples.Lifecycle.RecordedListener";
+
+            using var telemetry = TestTelemetryCollector.Create(options =>
+                options.ListenToActivitySource(sourceName));
+            using var recordingListener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == sourceName,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) =>
+                    ActivitySamplingResult.AllDataAndRecorded
+            };
+            ActivitySource.AddActivityListener(recordingListener);
+            using var source = new ActivitySource(sourceName);
+
+            using (var activity = source.StartActivity("AuditOperation"))
+            {
+                if (activity is { Recorded: true })
+                {
+                    activity.SetTag("audit.recorded", true);
+                }
+            }
+
+            var record = Assert.Single(telemetry.Activities);
+            Assert.True(Assert.IsType<bool>(record.Tags["audit.recorded"]));
+            var context = ActivityContext.Parse(record.Id, traceState: null);
+            Assert.Equal(ActivityTraceFlags.Recorded, context.TraceFlags & ActivityTraceFlags.Recorded);
         }
 
         [Fact]
