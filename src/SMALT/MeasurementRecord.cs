@@ -4,11 +4,12 @@ using System.Diagnostics.Metrics;
 namespace SMALT
 {
     /// <summary>
-    /// A raw measurement emitted by an instrument of a selected <see cref="Meter"/> during capture.
-    /// The instrument's identity (meter name, name, unit, description) and the emission's tags
-    /// are copied at emission time; tag values remain shared references with the caller
-    /// (docs/design/api-decision.md §4).
+    /// A snapshot of a raw measurement emitted by an instrument of a selected <see cref="Meter"/> during capture.
     /// </summary>
+    /// <remarks>
+    /// Instrument metadata and tag entries are copied at emission time. Reference-type tag values
+    /// remain shared references with the caller.
+    /// </remarks>
     public sealed class MeasurementRecord
     {
         internal MeasurementRecord(
@@ -33,16 +34,24 @@ namespace SMALT
         /// <summary>The name of the instrument that emitted the measurement.</summary>
         public string InstrumentName { get; }
 
-        /// <summary>The unit declared by the instrument, or <see langword="null"/> when it declares none.</summary>
+        /// <summary>The unit declared by the instrument, or <see langword="null"/> when none was declared.</summary>
         public string? Unit { get; }
 
         /// <summary>The description of the instrument, or <see langword="null"/> when it has none.</summary>
         public string? Description { get; }
 
-        /// <summary>The raw measurement value, preserving its original numeric type.</summary>
+        /// <summary>
+        /// The raw measurement value, preserving its original numeric type
+        /// (<see cref="byte"/>, <see cref="short"/>, <see cref="int"/>, <see cref="long"/>,
+        /// <see cref="float"/>, <see cref="double"/>, or <see cref="decimal"/>).
+        /// </summary>
         public object Value { get; }
 
         /// <summary>The tags attached to the measurement, copied at emission time.</summary>
+        /// <remarks>
+        /// Duplicate keys collapse to the last value per key, and <see langword="null"/>-key entries
+        /// are skipped. Reference-type tag values remain shared references with the caller.
+        /// </remarks>
         public IReadOnlyDictionary<string, object?> Tags { get; }
     }
 }

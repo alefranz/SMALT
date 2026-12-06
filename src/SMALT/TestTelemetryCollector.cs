@@ -8,42 +8,30 @@ using System.Threading;
 namespace SMALT
 {
     /// <summary>
-    /// Captures completed activities from explicitly selected named <see cref="ActivitySource"/>s
-    /// and raw measurements emitted by instruments of explicitly selected named <see cref="Meter"/>s —
-    /// the observable instruments' values on an explicit <see cref="PullObservableInstruments"/> pull.
+    /// Captures completed activities from explicitly selected <see cref="ActivitySource"/>s
+    /// and raw measurements emitted by instruments of explicitly selected <see cref="Meter"/>s.
+    /// Observable instruments are sampled when <see cref="PullObservableInstruments"/> is called.
     /// Disposing the collector stops capture.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Selection is by exact (ordinal) name; several names are unioned, and frozen when
-    /// configuration completes: <see cref="Create"/> copies the selected names, so mutating
-    /// the options instance afterwards has no effect on capture (api-decision.md §3). Each
-    /// listener is created and registered only when at least one item of its signal is
-    /// selected: an activity listener when at least one activity source is selected, a
-    /// meter listener when at least one meter is selected (api-decision.md §1). Activities
-    /// are captured when they stop; an unfinished activity is not captured. Sampling uses
-    /// <see cref="ActivitySamplingResult.AllData"/> for both context and parent-id starts,
-    /// so the collector requests full data without setting the
-    /// <see cref="Activity.Recorded"/> flag.
+    /// Sources and meters are matched by exact ordinal name. Multiple selections are unioned and
+    /// frozen when <see cref="Create"/> completes, so mutating the options instance afterwards
+    /// has no effect. An <see cref="ActivityListener"/> is registered only when at least one
+    /// activity source is selected, and a <see cref="MeterListener"/> is registered only when at
+    /// least one meter is selected.
     /// </para>
     /// <para>
-    /// Disposal unregisters the listeners, stops sampling and stops capturing new activities on
-    /// both .NET 10 and .NET 11, does not drain callbacks already in flight, and does not clear
-    /// records already captured. A stop dispatch already in flight at disposal for an activity
-    /// started while this collector was active may still append a record after
-    /// <see cref="Dispose"/> returns (the guarantee is the observed listener snapshot, not
-    /// real-time ordering, on both runtimes). Even when an <see cref="ActivitySource"/>
-    /// construction races <see cref="Dispose"/> on .NET 10 and retains a stale reference to the
-    /// disposed <see cref="ActivityListener"/> (which .NET 11's constructor sweeps off), this
-    /// collector declines new attachments once disposal begins, returns
-    /// <see cref="ActivitySamplingResult.None"/> from sampling callbacks, and skips capturing
-    /// activities that were not started while the collector was active. See
-    /// docs/design/api-decision.md §5.
+    /// Activities are captured when they stop; unfinished activities are not captured. Sampling
+    /// returns <see cref="ActivitySamplingResult.AllData"/> for both context and parent-id
+    /// starts, collecting full activity data without setting the <see cref="Activity.Recorded"/>
+    /// flag.
     /// </para>
     /// <para>
-    /// <see cref="Clear"/> discards the records captured so far while the listeners and the frozen
-    /// selection stay active, so a test can drop setup captures between phases of one scenario.
-    /// See docs/design/api-decision.md §5 (the clear bullet).
+    /// <see cref="Clear"/> empties both captured buffers while keeping listeners and selections
+    /// active. <see cref="Dispose"/> unregisters the listeners and stops capturing new activities
+    /// and measurements while preserving records already captured; callbacks already in flight at
+    /// disposal may still append a record after <see cref="Dispose"/> returns.
     /// </para>
     /// </remarks>
     public sealed class TestTelemetryCollector : IDisposable
@@ -311,21 +299,29 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Creates a collector that captures activities and measurements from the sources and meters selected in <paramref name="configure"/>.
+        /// Creates a collector that captures completed activities and raw measurements from the
+        /// sources and meters configured by <paramref name="configure"/>.
         /// </summary>
         /// <param name="configure">An action that selects the activity sources and meters to capture.</param>
         /// <returns>A collector capturing completed activities and raw measurements until disposed.</returns>
         /// <remarks>
-        /// Selection is frozen when <paramref name="configure"/> returns: the selected names are
-        /// copied, and later calls on the options instance have no effect on this collector's
-        /// capture (api-decision.md §3).
+        /// Selections are copied and frozen when <paramref name="configure"/> returns; later calls
+        /// on the options instance have no effect on this collector's capture. An empty selection
+        /// captures nothing and registers no listeners.
         /// </remarks>
+        /// <exception cref="ArgumentNullException">
+        /// <paramref name="configure"/> is <see langword="null"/>.
+        /// </exception>
         public static TestTelemetryCollector Create(Action<TestTelemetryOptions> configure) => new(configure);
 
         /// <summary>
-        /// The activities that completed while this collector was active. <see cref="Clear"/>
-        /// discards the records returned here since the last reset.
+        /// Gets a snapshot of the completed activities captured since creation or the last
+        /// <see cref="Clear"/> call, in the order they were recorded.
         /// </summary>
+        /// <remarks>
+        /// Each read returns an independent snapshot array unaffected by later appends,
+        /// <see cref="Clear"/>, or <see cref="Dispose"/>.
+        /// </remarks>
         public IReadOnlyList<ActivityRecord> Activities
         {
             get
@@ -338,9 +334,15 @@ namespace SMALT
         }
 
         /// <summary>
-        /// The raw measurements emitted by the selected meters while this collector was active.
-        /// <see cref="Clear"/> discards the records returned here since the last reset.
+        /// Gets a snapshot of the raw measurements captured since creation or the last
+        /// <see cref="Clear"/> call, in the order they were recorded.
         /// </summary>
+        /// <remarks>
+        /// Reading this property never invokes observable instrument callbacks; call
+        /// <see cref="PullObservableInstruments"/> to sample observables. Each read returns an
+        /// independent snapshot array unaffected by later appends, <see cref="Clear"/>, or
+        /// <see cref="Dispose"/>.
+        /// </remarks>
         public IReadOnlyList<MeasurementRecord> Measurements
         {
             get
@@ -353,22 +355,16 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Discards the records captured so far while the listeners and the frozen selection stay
-        /// active, so a test can drop setup captures between phases of one scenario
-        /// (docs/design/api-decision.md §5, the clear bullet). Both the activity and the measurement
-        /// buffers are reset together in a single critical section of the collector's gate: every
-        /// in-flight append — an activity stop or a measurement — is ordered either before the reset,
-        /// and its record is then discarded, or after it, and its record then survives in the fresh
-        /// lists. The gate serialises the reset against each append but does not order them, so a
-        /// callback in flight at the moment of the call is not a barrier: whether its record is
-        /// cleared or survives is decided by which side of the reset its append wins the gate, and a
-        /// read after this call sees only records whose append was ordered after the reset. Arrays
-        /// returned by earlier reads are stable snapshots and are not changed (api-decision.md §4).
-        /// Clearing a collector that captured nothing is a no-op, and a second clear is a no-op only
-        /// while the buffers are still empty (no intervening appends). Clearing after
-        /// <see cref="Dispose"/> discards the remaining captured records and throws nothing; it does
-        /// not restart capture, which disposal stopped (subject to the §5 in-flight exceptions).
+        /// Discards the activities and measurements captured so far while keeping the listeners and
+        /// the frozen selection active.
         /// </summary>
+        /// <remarks>
+        /// Both buffers are reset together so a test can drop setup captures between phases.
+        /// Snapshots returned by earlier reads of <see cref="Activities"/> or
+        /// <see cref="Measurements"/> are unaffected. Concurrent in-flight appends either precede
+        /// the reset and are discarded, or follow it and survive. Calling <see cref="Clear"/>
+        /// after <see cref="Dispose"/> discards remaining records without restarting capture.
+        /// </remarks>
         public void Clear()
         {
             // One critical section resets both buffers, so every append on either signal is ordered
@@ -386,16 +382,17 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Pulls the current value of every enabled observable instrument of the selected meters:
-        /// each pull re-invokes their MeasureFuncs, and each pulled value arrives as a fresh raw
-        /// measurement readable through <see cref="Measurements"/> (api-decision.md §6). Reads
-        /// never pull — <see cref="Measurements"/> returns only what has already been recorded
-        /// and invokes no MeasureFunc. A pull with no meter selected, and a pull after
-        /// <see cref="Dispose"/>, are no-ops. A MeasureFunc that throws does not stop the pull:
-        /// the non-throwing instruments' measurements are still recorded, and the pull then
-        /// throws the single <see cref="AggregateException"/> whose inner exceptions are the
-        /// original per-instrument exceptions.
+        /// Pulls the current values from all enabled observable instruments of the selected meters
+        /// and appends each measurement to <see cref="Measurements"/>.
         /// </summary>
+        /// <remarks>
+        /// Does nothing when no meter is selected or after <see cref="Dispose"/>. Reading
+        /// <see cref="Measurements"/> never triggers a pull.
+        /// </remarks>
+        /// <exception cref="AggregateException">
+        /// One or more observable instrument callbacks threw an exception. Measurements from
+        /// non-throwing instruments are still recorded before this exception is thrown.
+        /// </exception>
         public void PullObservableInstruments()
         {
             // The runtime delivers each value through the same callback as a recorded
@@ -405,18 +402,15 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Stops sampling and capturing new activities and measurements by marking the collector
-        /// disposed and unregistering its listeners. Records already captured remain readable;
-        /// disposal does not clear them. Disposing twice is a no-op. Callbacks already in flight
-        /// for activities started while the collector was active — and in-flight measurement
-        /// callbacks whose traversal reaches the collector — may still deliver a record after this
-        /// returns (delivery-conditional, on both runtimes). Even when an
-        /// <see cref="ActivitySource"/> construction races disposal on .NET 10 and retains a stale
-        /// reference to the disposed <see cref="ActivityListener"/> (which .NET 11 sweeps off),
-        /// this collector declines new attachments once disposal begins, returns
-        /// <see cref="ActivitySamplingResult.None"/> for subsequent sampling callbacks, and skips
-        /// capturing activities started after disposal on both runtimes (api-decision.md §5).
+        /// Unregisters the collector's listeners and stops capturing new activities and
+        /// measurements.
         /// </summary>
+        /// <remarks>
+        /// Records already captured remain readable until cleared. Repeated calls are safe no-ops.
+        /// Callbacks already in flight for activities started while the collector was active, or
+        /// measurements already being dispatched, may still deliver a record after
+        /// <see cref="Dispose"/> returns.
+        /// </remarks>
         public void Dispose()
         {
             // Publish disposal before detaching the activity listener so any racing

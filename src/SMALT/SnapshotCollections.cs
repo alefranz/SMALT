@@ -4,15 +4,12 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace SMALT
 {
-    /// <summary>
-    /// A read-only snapshot dictionary over private copied storage (docs/design/api-decision.md §4,
-    /// decision c). Implements only <see cref="IReadOnlyDictionary{TKey, TValue}"/> and the
-    /// enumeration interfaces it inherits: no generic or non-generic mutable interface
-    /// (<c>IDictionary</c>, <c>ICollection</c>, …) is implemented, so there is no <c>SyncRoot</c>
-    /// and no cast path to the backing dictionary. The BCL <c>ReadOnlyDictionary</c> is deliberately
-    /// not used: its non-generic <c>ICollection.SyncRoot</c> — and its key/value views — return the
-    /// actual backing dictionary, which a consumer could cast and mutate.
-    /// </summary>
+    // A read-only snapshot dictionary over private copied storage (docs/design/api-decision.md §4,
+    // decision c). Implements only IReadOnlyDictionary<TKey, TValue> and the enumeration interfaces
+    // it inherits: no generic or non-generic mutable interface (IDictionary, ICollection, …) is
+    // implemented, so there is no SyncRoot and no cast path to the backing dictionary. The BCL
+    // ReadOnlyDictionary is deliberately not used: its non-generic ICollection.SyncRoot — and its
+    // key/value views — return the actual backing dictionary, which a consumer could cast and mutate.
     internal sealed class SnapshotDictionary<TKey, TValue> : IReadOnlyDictionary<TKey, TValue>
         where TKey : notnull
     {
@@ -42,14 +39,11 @@ namespace SMALT
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    /// <summary>
-    /// A read-only snapshot list over private copied storage (docs/design/api-decision.md §4,
-    /// decision c). Implements only <see cref="IReadOnlyList{T}"/> and the enumeration interfaces
-    /// it inherits; no mutable interface is implemented, so there is no <c>SyncRoot</c> and no cast
-    /// path to the backing list. The BCL <c>ReadOnlyCollection</c> is deliberately not used: its
-    /// non-generic <c>ICollection.SyncRoot</c> returns the actual backing list, which a consumer
-    /// could cast and mutate.
-    /// </summary>
+    // A read-only snapshot list over private copied storage (docs/design/api-decision.md §4,
+    // decision c). Implements only IReadOnlyList<T> and the enumeration interfaces it inherits; no
+    // mutable interface is implemented, so there is no SyncRoot and no cast path to the backing
+    // list. The BCL ReadOnlyCollection is deliberately not used: its non-generic
+    // ICollection.SyncRoot returns the actual backing list, which a consumer could cast and mutate.
     internal sealed class SnapshotList<T> : IReadOnlyList<T>
     {
         private readonly List<T> _items;
@@ -68,11 +62,9 @@ namespace SMALT
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
-    /// <summary>
-    /// An enumerable-only view over a snapshot collection's keys or values. Implements just
-    /// <see cref="IEnumerable{T}"/> (and non-generic <see cref="IEnumerable"/>), so no
-    /// <c>ICollection</c>/<c>SyncRoot</c> surface is reachable through the view.
-    /// </summary>
+    // An enumerable-only view over a snapshot collection's keys or values. Implements just
+    // IEnumerable<T> (and non-generic IEnumerable), so no ICollection/SyncRoot surface is reachable
+    // through the view.
     internal sealed class SnapshotEnumerable<T> : IEnumerable<T>
     {
         private readonly IEnumerable<T> _source;
