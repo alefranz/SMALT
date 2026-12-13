@@ -12,7 +12,7 @@
          (see examples/README.md). Microsoft.Extensions.DependencyInjection and
          Microsoft.Extensions.Diagnostics are example-only dependencies for the
          DI and IMeterFactory tests; they are never SMALT dependencies. -->
-    <PackageReference Include="SMALT" Version="0.1.0" />
+    <PackageReference Include="SMALT" Version="[$(SmaltVersion)]" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />

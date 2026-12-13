@@ -8,8 +8,10 @@
   at the package root. Use absolute links to the documentation site in the
   packed README and release notes so they resolve on NuGet.org.
   Use the SDK's `RepositoryUrl` property to record source provenance in the nuspec.
-- Start at `0.1.0` to leave room for API changes based on early feedback.
-  Keep the package version and Git tag aligned for each release.
+- Derive the package and assembly version from the published GitHub Release
+  tag by removing the leading `v`. The library, packed consumer and examples
+  share `SmaltVersion` through [Directory.Build.props](../../Directory.Build.props).
+  Link each NuGet package to its GitHub Release for version-specific notes.
 - Publish portable PDBs in a separate NuGet symbol package (`.snupkg`). NuGet.org
   can serve those symbols to debuggers without adding their size to the regular
   package download. The release workflow uploads and pushes the `.nupkg` and

@@ -14,7 +14,7 @@
     <AssemblyName>SMALT</AssemblyName>
     <RootNamespace>SMALT</RootNamespace>
     <PackageId>SMALT</PackageId>
-    <Version>0.1.0</Version>
+    <Version>$(SmaltVersion)</Version>
     <Authors>Alessio Franceschelli</Authors>
     <Copyright>Copyright (c) 2026 Alessio Franceschelli</Copyright>
     <Product>SMALT</Product>
@@ -29,7 +29,7 @@
     <PackageTags>testing;activities;metrics;opentelemetry;diagnostics;telemetry</PackageTags>
     <PackageIcon>logo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Initial release. Capture completed activities and raw metric measurements, pull observable instruments and clear captures between test steps. https://alefranz.github.io/SMALT/release-notes</PackageReleaseNotes>
+    <PackageReleaseNotes>https://alefranz.github.io/SMALT/release-notes</PackageReleaseNotes>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

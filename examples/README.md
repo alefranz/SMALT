@@ -22,7 +22,7 @@ These xUnit tests show [how to use SMALT](../docs/guide.md) and apply [testing p
 
 ## Run the examples
 
-These tests use [unreleased APIs](../docs/release-notes.md#unreleased). Build SMALT from this checkout even if you have 0.1.0 installed from NuGet.org.
+Build SMALT from this checkout so the examples always use the matching API, even if you already have SMALT installed from NuGet.org.
 
 From the repository root with the .NET 10 SDK or later, run the following in a shell. Keep the .NET 10 runtime installed to run the tests.
 

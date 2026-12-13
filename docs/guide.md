@@ -80,7 +80,7 @@ public class MetricQuickStart
 
 Each `Add` on a counter or `Record` on a histogram produces its own measurement. SMALT preserves the numeric type, so you can assert on the `long` recorded above or, for example, the `double` recorded by a histogram. Histogram tests can check individual values. Exported totals, buckets and other aggregations are outside the scope of these tests.
 
-With the [unreleased build](release-notes.md#unreleased), you can also check the instrument itself. Add `Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);` to distinguish the counter from a histogram that also records `long` values.
+To check the instrument itself, use [`InstrumentType`](release-notes.md), added after 0.1.0. Add `Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);` to distinguish the counter from a histogram that also records `long` values.
 
 ## Test your application code
 
@@ -129,7 +129,7 @@ Each pull appends a record for each value it receives. Reading `Measurements` on
 
 ## Wait for background work
 
-If the application exposes a completion task, await it first. When an HTTP response only acknowledges queued work, the [unreleased build](release-notes.md#unreleased) lets you wait for the worker's activity to stop. In an async test with `System`, `System.Diagnostics` and `System.Linq` in scope, use the collector that was listening when you submitted the order.
+If the application exposes a completion task, await it first. When an HTTP response only acknowledges queued work, use [`WaitUntilAsync`](release-notes.md) to wait for the worker's activity to stop. In an async test with `System`, `System.Diagnostics` and `System.Linq` in scope, use the collector that was listening when you submitted the order.
 
 ```csharp
 await telemetry.WaitUntilAsync(

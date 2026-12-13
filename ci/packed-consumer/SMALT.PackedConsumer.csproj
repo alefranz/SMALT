@@ -16,7 +16,7 @@
          (the feed is populated by the fresh pack step) — never from a
          project reference, the global cache or a public feed. The
          xUnit stack comes from nuget.org; it is never a SMALT dependency. -->
-    <PackageReference Include="SMALT" Version="0.1.0" />
+    <PackageReference Include="SMALT" Version="[$(SmaltVersion)]" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">

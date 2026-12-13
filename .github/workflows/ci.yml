@@ -26,6 +26,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Check release tag parsing
+        run: |
+          test "$(bash ci/release-version.sh v0.2.0)" = "0.2.0"
+          test "$(bash ci/release-version.sh v1.10.3-rc.1)" = "1.10.3-rc.1"
+          for tag in 0.2.0 v0.2 v0.02.0 v1.0.0-rc.01 v1.0.0+build; do
+            if bash ci/release-version.sh "$tag" 2>/dev/null; then
+              echo "Unexpectedly accepted release tag $tag" >&2
+              exit 1
+            fi
+          done
+
       # Both SDKs share one root, so each TFM of the packed consumer runs on
       # its corresponding runtime natively (no roll-forward needed).
       - name: Install .NET 10 and 11 SDKs
