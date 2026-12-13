@@ -15,6 +15,4 @@ W3C trace flags can differ between .NET 10 and .NET 11. When checking the record
 
 SMALT checks emitted activities and raw measurements. Use it to assert on span names, relationships, attributes and events, or the values and attributes recorded by a metric instrument. Exporter configuration, metric aggregation and backend ingestion are outside the scope of these tests.
 
-For the availability of trace state, baggage, instrument types and asynchronous waits, see the [release notes](release-notes.md).
-
 The [API reference](api.md) describes the captured records. For `Microsoft.Extensions.Logging` output, see [MELT](https://github.com/alefranz/MELT).
