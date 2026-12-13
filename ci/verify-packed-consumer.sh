@@ -68,15 +68,15 @@ ok "$consumer has no ProjectReference"
 
 # 2. The expected version is the one the pack step declares, and the fresh
 #    pack is in the local feed.
-expected_version="$(sed -n 's/^[[:space:]]*<Version>\(.*\)<\/Version>[[:space:]]*$/\1/p' src/SMALT/SMALT.csproj | head -n 1)"
-[ -n "$expected_version" ] || fail "could not read <Version> from src/SMALT/SMALT.csproj"
+expected_version="$(dotnet msbuild src/SMALT/SMALT.csproj -getProperty:SmaltVersion)"
+[ -n "$expected_version" ] || fail "could not determine SmaltVersion"
 
 nupkg="$feed/SMALT.$expected_version.nupkg"
 [ -f "$nupkg" ] || fail "fresh pack missing: $nupkg (run: dotnet pack src/SMALT/SMALT.csproj -c Release -o $feed)"
 ok "fresh pack present: $nupkg"
 
 # 3. The resolved copy lives in the isolated cache, nowhere else.
-cache_dir="$packages_dir/smalt/$expected_version"
+cache_dir="$packages_dir/smalt/$(echo "$expected_version" | tr '[:upper:]' '[:lower:]')"
 [ -d "$cache_dir" ] || fail "SMALT $expected_version was not restored into the isolated cache ($packages_dir) — the consumer did not restore from the fresh feed"
 ok "restored into the isolated cache: $cache_dir"
 

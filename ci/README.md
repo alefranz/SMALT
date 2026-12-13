@@ -36,6 +36,10 @@ Use `npm run docs:build` for the production build. The [docs workflow](../.githu
 
 ## Publishing a release
 
-Publishing a GitHub Release starts the [release workflow](../.github/workflows/release.yml). It checks that the release tag matches the package version, verifies the packed package and uploads the tested package to NuGet.org through Trusted Publishing.
+Publish a [GitHub Release](https://github.com/alefranz/SMALT/releases/new) for the commit you want to ship. Create the tag there using `vMAJOR.MINOR.PATCH`, for example `v0.2.0`. For a NuGet prerelease, include the suffix in the tag, for example `v0.2.0-rc.1`. Omit build metadata such as `+sha`.
+
+The [release workflow](../.github/workflows/release.yml) takes the version from the tag, tests the packed library and publishes the verified package and symbols to NuGet.org through Trusted Publishing. The package links to the GitHub Release for its notes. A draft or a tag push alone does not start the workflow.
+
+No version edit is needed in the repository. Local builds and pull requests use `0.0.0-local` by default. To test a specific version locally, run `export SmaltVersion=0.2.0` before the [packed package checks](#verify-the-packed-package).
 
 See the [packaging decisions](../docs/design/packaging.md) for package metadata and the [API decisions](../docs/design/api-decision.md) for the capture contract.

@@ -263,7 +263,7 @@ The span keeps the order ID and original order type. The `orders.processed` coun
 
 ### Check middleware and request isolation
 
-The [pipeline tests](../examples/SMALT.Examples.AspNetCore.Tests/OrderPipelineTests.cs) use the [unreleased APIs](release-notes.md#unreleased). They listen to the `Microsoft.AspNetCore` activity source and the `Microsoft.AspNetCore.Hosting` meter. The response can arrive before hosting stops the server span or records `http.server.request.duration`, so the tests [wait for both records](guide.md#wait-for-background-work) before asserting or clearing them.
+The [pipeline tests](../examples/SMALT.Examples.AspNetCore.Tests/OrderPipelineTests.cs) use [APIs added after 0.1.0](release-notes.md). They listen to the `Microsoft.AspNetCore` activity source and the `Microsoft.AspNetCore.Hosting` meter. The response can arrive before hosting stops the server span or records `http.server.request.duration`, so the tests [wait for both records](guide.md#wait-for-background-work) before asserting or clearing them.
 
 The [middleware](../examples/SMALT.Examples.AspNetCore/Program.cs) sets `order.channel` on the server activity and separately through `IHttpMetricsTagsFeature` on the duration histogram. It maps unknown channels to `other`. The tests check the channel on both signals for successful and rejected requests.
 

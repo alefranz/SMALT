@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- The release workflow supplies SmaltVersion from the GitHub release tag. -->
+    <SmaltVersion Condition="'$(SmaltVersion)' == ''">0.0.0-local</SmaltVersion>
+  </PropertyGroup>
+</Project>

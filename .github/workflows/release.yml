@@ -23,28 +23,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Set SMALT version from the release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(bash ci/release-version.sh "$RELEASE_TAG")"
+          echo "SmaltVersion=$version" >> "$GITHUB_ENV"
+
       - name: Install .NET 10 and 11 SDKs
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
             10.0.x
             11.0.x
-
-      # Keep the Git release tag and package version aligned (docs/design/packaging.md).
-      - name: Verify release tag matches package version
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          csproj_version="$(sed -n 's/^[[:space:]]*<Version>\(.*\)<\/Version>[[:space:]]*$/\1/p' src/SMALT/SMALT.csproj | head -n 1)"
-          if [ -z "$csproj_version" ]; then
-            echo "Could not read <Version> from src/SMALT/SMALT.csproj" >&2
-            exit 1
-          fi
-          if [ "$RELEASE_TAG" != "v$csproj_version" ]; then
-            echo "Release tag '$RELEASE_TAG' does not match src/SMALT/SMALT.csproj version 'v$csproj_version'" >&2
-            exit 1
-          fi
-          echo "Verified release tag $RELEASE_TAG matches package version $csproj_version"
 
       - name: Core suite
         run: dotnet test SMALT.slnx
@@ -53,10 +44,12 @@ jobs:
       # feeds so the published artifact is byte-identical to the tested package.
       - name: Pack SMALT
         run: |
-          dotnet pack src/SMALT/SMALT.csproj -c Release -o artifacts
+          dotnet pack src/SMALT/SMALT.csproj -c Release -o artifacts \
+            -p:PackageReleaseNotes="https://github.com/alefranz/SMALT/releases/tag/v$SmaltVersion"
           mkdir -p ci/packages examples/packages
-          cp artifacts/SMALT.*.nupkg ci/packages/
-          cp artifacts/SMALT.*.nupkg examples/packages/
+          test -f "artifacts/SMALT.$SmaltVersion.snupkg"
+          cp "artifacts/SMALT.$SmaltVersion.nupkg" ci/packages/
+          cp "artifacts/SMALT.$SmaltVersion.nupkg" examples/packages/
 
       - name: Packed consumer on .NET 10 (net10.0)
         run: dotnet test ci/packed-consumer/SMALT.PackedConsumer.csproj -f net10.0
@@ -75,8 +68,8 @@ jobs:
         with:
           name: smalt-package
           path: |
-            artifacts/SMALT.*.nupkg
-            artifacts/SMALT.*.snupkg
+            artifacts/SMALT.${{ env.SmaltVersion }}.nupkg
+            artifacts/SMALT.${{ env.SmaltVersion }}.snupkg
           if-no-files-found: error
 
   publish:

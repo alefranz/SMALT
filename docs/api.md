@@ -2,7 +2,7 @@
 
 All six types are in the `SMALT` namespace. For a first test, see [Getting started](guide.md).
 
-The [unreleased build](release-notes.md#unreleased) adds `WaitUntilAsync`, `ActivityRecord.TraceState`, `ActivityRecord.Baggage` and `MeasurementRecord.InstrumentType`. These members are unavailable in the published 0.1.0 package.
+SMALT 0.1.0 predates `WaitUntilAsync`, `ActivityRecord.TraceState`, `ActivityRecord.Baggage` and `MeasurementRecord.InstrumentType`. See the [release notes](release-notes.md) for availability.
 
 ## TestTelemetryCollector
 
