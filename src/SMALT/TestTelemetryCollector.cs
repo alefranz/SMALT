@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace SMALT
 {
@@ -53,6 +54,7 @@ namespace SMALT
         private readonly object _gate = new();
         private readonly List<ActivityRecord> _activities = new();
         private readonly List<MeasurementRecord> _measurements = new();
+        private TaskCompletionSource? _changed;
         private int _disposed;
         private ActivityListener? _listener;
         private MeterListener? _meterListener;
@@ -205,6 +207,7 @@ namespace SMALT
                         lock (_gate)
                         {
                             _activities.Add(record);
+                            SignalChange();
                         }
                     }
                 };
@@ -325,6 +328,7 @@ namespace SMALT
             lock (_gate)
             {
                 _measurements.Add(record);
+                SignalChange();
             }
         }
 
@@ -371,6 +375,56 @@ namespace SMALT
         }
 
         /// <summary>
+        /// Checks the condition immediately and again when the captured records change.
+        /// The condition should read snapshots without changing the collector. Waiting never
+        /// pulls observable instruments. The timeout applies across all changes.
+        /// </summary>
+        /// <exception cref="TimeoutException">The condition was not met within the timeout.</exception>
+        /// <exception cref="OperationCanceledException">The caller cancelled the wait.</exception>
+        /// <exception cref="ObjectDisposedException">The collector was disposed while waiting or before the wait began.</exception>
+        public async Task WaitUntilAsync(
+            Func<TestTelemetryCollector, bool> condition, TimeSpan timeout, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(condition);
+            ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.Zero);
+            var started = Stopwatch.GetTimestamp();
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Subscribe before checking so a capture during the check cannot be missed.
+                // Run user code outside the gate and off the listener's callback stack.
+                Task changed;
+                lock (_gate)
+                {
+                    ObjectDisposedException.ThrowIf(_disposed != 0, this);
+                    _changed ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    changed = _changed.Task;
+                }
+
+                if (condition(this))
+                {
+                    return;
+                }
+
+                var remaining = timeout - Stopwatch.GetElapsedTime(started);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    throw new TimeoutException();
+                }
+
+                await changed.WaitAsync(remaining, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Called under _gate. All current waiters share one notification.
+        private void SignalChange()
+        {
+            _changed?.TrySetResult();
+            _changed = null;
+        }
+
+        /// <summary>
         /// Discards the records captured so far while the listeners and the frozen selection stay
         /// active, so a test can drop setup captures between phases of one scenario
         /// (docs/design/api-decision.md §5, the clear bullet). Both the activity and the measurement
@@ -400,6 +454,7 @@ namespace SMALT
             {
                 _activities.Clear();
                 _measurements.Clear();
+                SignalChange();
             }
         }
 
@@ -441,6 +496,10 @@ namespace SMALT
             // ShouldListenTo, Sample, SampleUsingParentId, ActivityStarted or ActivityStopped
             // callback sees the disposed state across threads.
             Interlocked.Exchange(ref _disposed, 1);
+            lock (_gate)
+            {
+                SignalChange();
+            }
             Interlocked.Exchange(ref _listener, null)?.Dispose();
             Interlocked.Exchange(ref _meterListener, null)?.Dispose();
         }

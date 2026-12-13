@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -14,6 +13,8 @@ namespace SMALT.Examples.AspNetCore.Tests
     [Collection(OrdersTelemetryCollection.Name)]
     public sealed class OrderPipelineTests(OrdersApiFactory factory)
     {
+        private static readonly TimeSpan CaptureTimeout = TimeSpan.FromSeconds(5);
+
         [Theory]
         [InlineData("mobile", "mobile", 25, HttpStatusCode.OK)]
         [InlineData("customer-12345", "other", 0, HttpStatusCode.BadRequest)]
@@ -40,9 +41,9 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal(status, response.StatusCode);
 
             // TestServer can return the response before hosting finishes the request.
-            bool RequestCaptured() => http.Activities.Any(a => a.Kind == ActivityKind.Server)
-                && http.Measurements.Any(m => m.InstrumentName == "http.server.request.duration");
-            await WaitUntilAsync(RequestCaptured);
+            static bool RequestCaptured(TestTelemetryCollector capture) => capture.Activities.Any(a => a.Kind == ActivityKind.Server)
+                && capture.Measurements.Any(m => m.InstrumentName == "http.server.request.duration");
+            await http.WaitUntilAsync(RequestCaptured, CaptureTimeout);
 
             var server = Assert.Single(http.Activities, a => a.Kind == ActivityKind.Server);
             Assert.Equal(traceId, server.TraceId);
@@ -74,7 +75,7 @@ namespace SMALT.Examples.AspNetCore.Tests
             using var secondResponse = await client.PostAsJsonAsync(
                 "/orders", new CreateOrderRequest("ORD-3002", "standard", amount));
             Assert.Equal(status, secondResponse.StatusCode);
-            await WaitUntilAsync(RequestCaptured);
+            await http.WaitUntilAsync(RequestCaptured, CaptureTimeout);
 
             var secondServer = Assert.Single(http.Activities, a => a.Kind == ActivityKind.Server);
             var secondProcess = Assert.Single(factory.Telemetry.Activities);
@@ -107,7 +108,7 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
             // A 202 only acknowledges the enqueue. The consumer stops after ProcessOrder.
-            await WaitUntilAsync(() => telemetry.Activities.Any(a => a.Kind == ActivityKind.Consumer));
+            await telemetry.WaitUntilAsync(t => t.Activities.Any(a => a.Kind == ActivityKind.Consumer), CaptureTimeout);
             var spans = telemetry.Activities;
             var producer = Assert.Single(spans, a => a.Kind == ActivityKind.Producer);
             var consumer = Assert.Single(spans, a => a.Kind == ActivityKind.Consumer);
@@ -141,7 +142,7 @@ namespace SMALT.Examples.AspNetCore.Tests
                 "/orders/queue", new CreateOrderRequest("ORD-4002", "standard", 0m));
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
-            await WaitUntilAsync(() => telemetry.Activities.Any(a => a.Kind == ActivityKind.Consumer));
+            await telemetry.WaitUntilAsync(t => t.Activities.Any(a => a.Kind == ActivityKind.Consumer), CaptureTimeout);
             var consumer = Assert.Single(telemetry.Activities, a => a.Kind == ActivityKind.Consumer);
             Assert.Equal(ActivityStatusCode.Error, consumer.Status);
             var process = Assert.Single(telemetry.Activities, a => a.ParentSpanId == consumer.SpanId);
@@ -150,17 +151,6 @@ namespace SMALT.Examples.AspNetCore.Tests
             var failed = Assert.Single(telemetry.Measurements);
             Assert.Equal("orders.failed", failed.InstrumentName);
             Assert.Equal("invalid_amount", failed.Tags["error.reason"]);
-        }
-
-        private static async Task WaitUntilAsync(
-            Func<bool> captured, [CallerArgumentExpression(nameof(captured))] string? condition = null)
-        {
-            var elapsed = Stopwatch.StartNew();
-            while (!captured())
-            {
-                Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(5), $"Timed out waiting for {condition}");
-                await Task.Delay(10);
-            }
         }
     }
 }
