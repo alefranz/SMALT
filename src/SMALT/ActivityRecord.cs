@@ -23,11 +23,13 @@ namespace SMALT
             DateTime startTimeUtc,
             TimeSpan duration,
             ActivityTraceId traceId,
+            string? traceState,
             ActivitySpanId spanId,
             ActivitySpanId parentSpanId,
             string? parentId,
             string id,
             IReadOnlyDictionary<string, object?> tags,
+            IReadOnlyDictionary<string, string?> baggage,
             IReadOnlyList<ActivityEventRecord> spanEvents,
             IReadOnlyList<ActivityLinkRecord> links)
         {
@@ -40,11 +42,13 @@ namespace SMALT
             StartTimeUtc = startTimeUtc;
             Duration = duration;
             TraceId = traceId;
+            TraceState = traceState;
             SpanId = spanId;
             ParentSpanId = parentSpanId;
             ParentId = parentId;
             Id = id;
             Tags = tags;
+            Baggage = baggage;
             SpanEvents = spanEvents;
             Links = links;
         }
@@ -75,6 +79,9 @@ namespace SMALT
 
         /// <summary>The trace identifier of the activity.</summary>
         public ActivityTraceId TraceId { get; }
+
+        /// <summary>The W3C trace state from <see cref="Activity.TraceStateString"/> at stop, or <see langword="null"/> if absent.</summary>
+        public string? TraceState { get; }
 
         /// <summary>The span identifier of the activity.</summary>
         public ActivitySpanId SpanId { get; }
@@ -110,6 +117,12 @@ namespace SMALT
         /// tag values remain shared references with the caller.
         /// </remarks>
         public IReadOnlyDictionary<string, object?> Tags { get; }
+
+        /// <summary>
+        /// Baggage visible at stop, including inherited items. The first entry for each key
+        /// wins, matching <see cref="Activity.GetBaggageItem"/>. Null keys are skipped.
+        /// </summary>
+        public IReadOnlyDictionary<string, string?> Baggage { get; }
 
         /// <summary>The span events added to the activity, copied at stop time.</summary>
         /// <remarks>

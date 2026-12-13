@@ -1,5 +1,14 @@
 # Release notes
 
+## Unreleased
+
+- Wait for a matching activity or measurement with `TestTelemetryCollector.WaitUntilAsync`. A capture or `Clear()` prompts another check without polling.
+- Inspect W3C trace state and local or inherited baggage on a stopped activity with `ActivityRecord.TraceState` and `ActivityRecord.Baggage`.
+- Check which instrument emitted a value with `MeasurementRecord.InstrumentType`, even when several instruments record the same numeric type.
+- Follow the [ASP.NET Core examples](testing-patterns.md#test-an-aspnet-core-app-with-webapplicationfactory) from HTTP middleware to a linked worker trace, including rejected orders, bounded metric tags and an observable queue depth gauge.
+
+These changes are available in the [examples built from source](../examples/README.md#run-the-examples). The published 0.1.0 package predates them.
+
 ## 0.1.0
 
 Initial release for .NET 10 and .NET 11.

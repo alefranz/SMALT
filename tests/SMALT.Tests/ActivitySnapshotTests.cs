@@ -30,6 +30,28 @@ namespace SMALT.Tests
     /// </summary>
     public class ActivitySnapshotTests
     {
+        [Fact]
+        public void Baggage_ChildOverridesParentAndRetainsInheritedValuesAtStop()
+        {
+            const string name = "SMALT.Tests.ActivitySnapshot.Baggage";
+            using var telemetry = TestTelemetryCollector.Create(options => options.ListenToActivitySource(name));
+            using var source = new ActivitySource(name);
+            using var parent = source.StartActivity("parent")!;
+            parent.SetBaggage("region", "west");
+            parent.SetBaggage("tenant", "sample");
+            using var child = source.StartActivity("child")!;
+            child.SetBaggage("region", "east");
+            child.Stop();
+
+            parent.SetBaggage("tenant", "changed");
+            child.SetBaggage("region", "changed");
+            var baggage = Assert.Single(telemetry.Activities).Baggage;
+            Assert.Equal("east", baggage["region"]);
+            Assert.Equal("sample", baggage["tenant"]);
+            Assert.False(baggage is IDictionary<string, string?>);
+            Assert.False(baggage is IDictionary);
+        }
+
         // ---- Acceptance 1: field fidelity --------------------------------------------------
 
         [Fact]
@@ -63,12 +85,14 @@ namespace SMALT.Tests
                 links: new[] { link }, startTime: new DateTimeOffset(startTimeUtc));
             Assert.NotNull(activity);
             activity!.DisplayName = "Process order (display)";
+            activity.TraceStateString = "vendor=sample";
             activity.SetTag("order.id", 42);
             activity.AddEvent(spanEvent);
             activity.SetStatus(ActivityStatusCode.Error, "validation failed");
             // Set a deterministic end time before Stop; Stop keeps a non-zero duration.
             activity.SetEndTime(startTimeUtc + duration);
             activity.Stop();
+            activity.TraceStateString = "vendor=changed";
 
             var record = Assert.Single(telemetry.Activities);
 
@@ -88,6 +112,7 @@ namespace SMALT.Tests
 
             // Trace / span / parent identifiers.
             Assert.Equal(parentContext.TraceId, record.TraceId);
+            Assert.Equal("vendor=sample", record.TraceState);
             Assert.Equal(activity.SpanId, record.SpanId);
             Assert.Equal(parentContext.SpanId, record.ParentSpanId);
             // For a W3C context start the runtime synthesizes the parent-id string from the parent

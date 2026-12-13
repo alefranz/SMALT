@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -50,6 +51,7 @@ namespace SMALT.Examples.AspNetCore.Tests
 
             var measurement = Assert.Single(_factory.Telemetry.Measurements);
             Assert.Equal("orders.processed", measurement.InstrumentName);
+            Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);
             Assert.Equal(1L, Assert.IsType<long>(measurement.Value));
             Assert.Equal("standard", Assert.IsType<string>(measurement.Tags["order.type"]));
 
@@ -59,6 +61,23 @@ namespace SMALT.Examples.AspNetCore.Tests
             LoggingAssert.Contains("OrderId", "ORD-1001", logEntry.Properties);
             LoggingAssert.Contains("TraceId", span.TraceId.ToString(), logEntry.Properties);
             LoggingAssert.Contains("SpanId", span.SpanId.ToString(), logEntry.Properties);
+        }
+
+        [Fact]
+        public async Task PostOrders_KeepsHighCardinalityValuesOffMetrics()
+        {
+            using var response = await _client.PostAsJsonAsync(
+                "/orders", new CreateOrderRequest("ORD-1003", "custom-123", 25m));
+            response.EnsureSuccessStatusCode();
+
+            var span = Assert.Single(_factory.Telemetry.Activities);
+            Assert.Equal("ORD-1003", span.Tags["order.id"]);
+            Assert.Equal("custom-123", span.Tags["order.type"]);
+
+            var processed = Assert.Single(_factory.Telemetry.Measurements);
+            Assert.Equal("orders.processed", processed.InstrumentName);
+            Assert.Equal("other", processed.Tags["order.type"]);
+            Assert.DoesNotContain("order.id", processed.Tags.Keys);
         }
 
         [Fact]
@@ -77,7 +96,7 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal("ORD-1002", span.Tags["order.id"]);
 
             var exceptionEvent = Assert.Single(span.SpanEvents, item => item.Name == "exception");
-            Assert.Equal(typeof(InvalidOperationException).FullName, exceptionEvent.Tags["exception.type"]);
+            Assert.Equal(typeof(OrderRejectedException).FullName, exceptionEvent.Tags["exception.type"]);
             Assert.Equal("order amount must be positive", exceptionEvent.Tags["exception.message"]);
 
             var measurement = Assert.Single(_factory.Telemetry.Measurements);
@@ -89,7 +108,7 @@ namespace SMALT.Examples.AspNetCore.Tests
                 _logSink.LogEntries,
                 entry => entry.LoggerName == typeof(OrderService).FullName);
             Assert.Equal(LogLevel.Error, logEntry.LogLevel);
-            Assert.IsType<InvalidOperationException>(logEntry.Exception);
+            Assert.IsType<OrderRejectedException>(logEntry.Exception);
             LoggingAssert.Contains("TraceId", span.TraceId.ToString(), logEntry.Properties);
             LoggingAssert.Contains("SpanId", span.SpanId.ToString(), logEntry.Properties);
         }

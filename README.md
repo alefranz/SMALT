@@ -87,7 +87,8 @@ Each recording produces a `MeasurementRecord` with its original numeric type pre
 ## Documentation
 
 - [Guide](https://alefranz.github.io/SMALT/guide) · Test your own code, pull observable instruments and troubleshoot missing records.
+- [Unreleased features](https://alefranz.github.io/SMALT/release-notes#unreleased) · Wait for background telemetry, inspect trace state and baggage, and check instrument types in a build from source.
 - [Testing patterns](https://alefranz.github.io/SMALT/testing-patterns) · Dependency injection, shared static names, span events and links, histograms and MELT correlation.
 - [API reference](https://alefranz.github.io/SMALT/api) · Look up collector methods and record properties.
-- [Examples](https://github.com/alefranz/SMALT/tree/main/examples) · Runnable xUnit projects covering activities, metrics, observables and MELT log correlation.
+- [Examples](https://github.com/alefranz/SMALT/tree/main/examples) · Runnable xUnit projects covering activities, metrics, observables, MELT log correlation and ASP.NET Core request and worker traces.
 - [Release notes](https://alefranz.github.io/SMALT/release-notes)

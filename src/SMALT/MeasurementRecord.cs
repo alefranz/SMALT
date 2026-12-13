@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 
@@ -15,6 +16,7 @@ namespace SMALT
         internal MeasurementRecord(
             string meterName,
             string instrumentName,
+            Type instrumentType,
             string? unit,
             string? description,
             object value,
@@ -22,6 +24,7 @@ namespace SMALT
         {
             MeterName = meterName;
             InstrumentName = instrumentName;
+            InstrumentType = instrumentType;
             Unit = unit;
             Description = description;
             Value = value;
@@ -33,6 +36,9 @@ namespace SMALT
 
         /// <summary>The name of the instrument that emitted the measurement.</summary>
         public string InstrumentName { get; }
+
+        /// <summary>The concrete instrument type, such as <c>typeof(ObservableGauge&lt;int&gt;)</c>.</summary>
+        public Type InstrumentType { get; }
 
         /// <summary>The unit declared by the instrument, or <see langword="null"/> when none was declared.</summary>
         public string? Unit { get; }

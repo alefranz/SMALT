@@ -80,6 +80,8 @@ public class MetricQuickStart
 
 Each `Add` on a counter or `Record` on a histogram produces its own measurement. SMALT preserves the numeric type, so you can assert on the `long` recorded above or, for example, the `double` recorded by a histogram. Histogram tests can check individual values. Exported totals, buckets and other aggregations are outside the scope of these tests.
 
+With the [unreleased build](release-notes.md#unreleased), you can also check the instrument itself. Add `Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);` to distinguish the counter from a histogram that also records `long` values.
+
 ## Test your application code
 
 1. Find the names your application passes to `ActivitySource`, `Meter` or `IMeterFactory`.
@@ -124,6 +126,21 @@ public void ReadsTheCurrentQueueDepth()
 ```
 
 Each pull appends a record for each value it receives. Reading `Measurements` only reads values already captured. If an observable callback throws, the pull continues with the other instruments, then throws an `AggregateException`.
+
+## Wait for background work
+
+If the application exposes a completion task, await it first. When an HTTP response only acknowledges queued work, the [unreleased build](release-notes.md#unreleased) lets you wait for the worker's activity to stop. In an async test with `System`, `System.Diagnostics` and `System.Linq` in scope, use the collector that was listening when you submitted the order.
+
+```csharp
+await telemetry.WaitUntilAsync(
+    t => t.Activities.Any(a => a.OperationName == "DequeueOrder"),
+    TimeSpan.FromSeconds(5));
+
+var worker = Assert.Single(telemetry.Activities, a => a.OperationName == "DequeueOrder");
+Assert.Equal(ActivityStatusCode.Unset, worker.Status);
+```
+
+This example assumes one order. Wait for the record to appear, then assert on its contents so an unexpected status produces an assertion failure. The collector checks existing records immediately and rechecks after captures or `Clear()`. Keep the condition quick and free of side effects. Observable instruments still require an explicit pull. [Wait options and exceptions](api.md#testtelemetrycollector)
 
 ## Reset capture between steps
 

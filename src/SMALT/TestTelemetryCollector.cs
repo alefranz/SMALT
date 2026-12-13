@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace SMALT
 {
@@ -41,6 +42,7 @@ namespace SMALT
         private readonly object _gate = new();
         private readonly List<ActivityRecord> _activities = new();
         private readonly List<MeasurementRecord> _measurements = new();
+        private TaskCompletionSource? _changed;
         private int _disposed;
         private ActivityListener? _listener;
         private MeterListener? _meterListener;
@@ -180,17 +182,20 @@ namespace SMALT
                             activity.StartTimeUtc,
                             activity.Duration,
                             traceId,
+                            activity.TraceStateString,
                             spanId,
                             parentSpanId,
                             parentId,
                             id,
                             tags,
+                            CopyBaggage(activity),
                             new SnapshotList<ActivityEventRecord>(spanEvents),
                             new SnapshotList<ActivityLinkRecord>(links));
 
                         lock (_gate)
                         {
                             _activities.Add(record);
+                            SignalChange();
                         }
                     }
                 };
@@ -229,6 +234,21 @@ namespace SMALT
                 _meterListener.SetMeasurementEventCallback<decimal>((instrument, value, tags, state) => RecordMeasurement(instrument, value, tags));
                 _meterListener.Start();
             }
+        }
+
+        private static SnapshotDictionary<string, string?> CopyBaggage(Activity activity)
+        {
+            var copied = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var item in activity.Baggage)
+            {
+                // Local entries precede inherited entries with the same key.
+                if (item.Key != null)
+                {
+                    copied.TryAdd(item.Key, item.Value);
+                }
+            }
+
+            return new SnapshotDictionary<string, string?>(copied);
         }
 
         // Copies tag entries into the read-only snapshot dictionary, collapsing duplicate keys to
@@ -287,6 +307,7 @@ namespace SMALT
             var record = new MeasurementRecord(
                 instrument.Meter.Name,
                 instrument.Name,
+                instrument.GetType(),
                 instrument.Unit,
                 instrument.Description,
                 value,
@@ -295,6 +316,7 @@ namespace SMALT
             lock (_gate)
             {
                 _measurements.Add(record);
+                SignalChange();
             }
         }
 
@@ -355,6 +377,66 @@ namespace SMALT
         }
 
         /// <summary>
+        /// Waits until the captured records satisfy a condition.
+        /// </summary>
+        /// <param name="condition">A quick, read-only check of the collector's snapshots.</param>
+        /// <param name="timeout">The time budget across all checks. Use <see cref="TimeSpan.Zero"/>
+        /// for a single immediate check.</param>
+        /// <param name="cancellationToken">A token that can cancel the wait.</param>
+        /// <remarks>
+        /// Checks existing records immediately and rechecks after captures or <see cref="Clear"/>.
+        /// Several changes can trigger a single check. Waiting never pulls observable instruments.
+        /// Neither cancellation nor timeout can interrupt a running condition.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="condition"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The timeout is negative or the remaining
+        /// wait exceeds the runtime timer limit of 4,294,967,294 milliseconds.</exception>
+        /// <exception cref="TimeoutException">The condition was not met within the timeout.</exception>
+        /// <exception cref="OperationCanceledException">The caller cancelled the wait.</exception>
+        /// <exception cref="ObjectDisposedException">The collector was disposed while waiting or before the wait began.</exception>
+        public async Task WaitUntilAsync(
+            Func<TestTelemetryCollector, bool> condition, TimeSpan timeout, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(condition);
+            ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.Zero);
+            var started = Stopwatch.GetTimestamp();
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Subscribe before checking so a capture during the check cannot be missed.
+                // Run user code outside the gate and off the listener's callback stack.
+                Task changed;
+                lock (_gate)
+                {
+                    ObjectDisposedException.ThrowIf(_disposed != 0, this);
+                    _changed ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    changed = _changed.Task;
+                }
+
+                if (condition(this))
+                {
+                    return;
+                }
+
+                var remaining = timeout - Stopwatch.GetElapsedTime(started);
+                if (remaining <= TimeSpan.Zero)
+                {
+                    throw new TimeoutException();
+                }
+
+                await changed.WaitAsync(remaining, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Called under _gate. All current waiters share one notification.
+        private void SignalChange()
+        {
+            _changed?.TrySetResult();
+            _changed = null;
+        }
+
+        /// <summary>
         /// Discards the activities and measurements captured so far while keeping the listeners and
         /// the frozen selection active.
         /// </summary>
@@ -378,6 +460,7 @@ namespace SMALT
             {
                 _activities.Clear();
                 _measurements.Clear();
+                SignalChange();
             }
         }
 
@@ -417,6 +500,10 @@ namespace SMALT
             // ShouldListenTo, Sample, SampleUsingParentId, ActivityStarted or ActivityStopped
             // callback sees the disposed state across threads.
             Interlocked.Exchange(ref _disposed, 1);
+            lock (_gate)
+            {
+                SignalChange();
+            }
             Interlocked.Exchange(ref _listener, null)?.Dispose();
             Interlocked.Exchange(ref _meterListener, null)?.Dispose();
         }
