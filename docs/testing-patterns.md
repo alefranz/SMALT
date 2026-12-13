@@ -255,6 +255,10 @@ public sealed class OrdersApiFactory : WebApplicationFactory<Program>
 }
 ```
 
-Ensure spans stop before the endpoint finishes writing the response (for instance with `using var activity` inside the service method) so assertions made immediately after `HttpClient` completes observe every span, error status, `"exception"` event, and metric measurement. You can optionally pair `builder.UseTestLogging()` from `MELT.AspNetCore` with `factory.GetTestLoggerSink()` to correlate `TraceId` and `SpanId` across signals without coupling `SMALT` and `MELT`.
+The sample's `ProcessOrder` activity stops before the synchronous endpoint writes its response. You can inspect it as soon as the HTTP call completes. Pair `builder.UseTestLogging()` from `MELT.AspNetCore` with `factory.GetTestLoggerSink()` to correlate the span with log entries.
+
+To test middleware, listen to the `Microsoft.AspNetCore` activity source and the `Microsoft.AspNetCore.Hosting` meter. Check the server span and `http.server.request.duration` separately. Setting an attribute on `Activity.Current` does not add it to the metric. The sample also sets the metric tag through `IHttpMetricsTagsFeature`.
+
+The response can arrive before the server span stops or the duration measurement is recorded. A queued order can also fail after the endpoint returns HTTP 202. Wait for the work to finish before asserting or clearing records. Where the app exposes no completion signal, the [pipeline tests](../examples/SMALT.Examples.AspNetCore.Tests/OrderPipelineTests.cs) use a bounded wait for the relevant records. The [queue depth test](../examples/SMALT.Examples.AspNetCore.Tests/OrderMetricsTests.cs) controls the queue directly so the worker cannot drain it between pulls.
 
 [Minimal ASP.NET Core sample app](../examples/SMALT.Examples.AspNetCore/Program.cs) · [WebApplicationFactory integration tests](../examples/SMALT.Examples.AspNetCore.Tests/OrdersEndpointTests.cs)
