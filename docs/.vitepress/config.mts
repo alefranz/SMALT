@@ -121,7 +121,7 @@ export default defineConfig({
           { text: 'Testing patterns', link: '/testing-patterns' },
           { text: 'API reference', link: '/api' },
           { text: 'Compatibility', link: '/support' },
-          { text: 'Release notes', link: '/release-notes' }
+          { text: 'Release notes', link: 'https://github.com/alefranz/SMALT/releases' }
         ]
       },
       {
