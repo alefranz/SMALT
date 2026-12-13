@@ -61,8 +61,10 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal(expectedChannel, duration.Tags["order.channel"]);
         }
 
-        [Fact]
-        public async Task QueuedOrder_LinksTheWorkerTraceToTheProducer()
+        [Theory]
+        [InlineData("vendor=sample")]
+        [InlineData(null)]
+        public async Task QueuedOrder_LinksTheWorkerTraceToTheProducer(string? traceState)
         {
             using var client = factory.CreateClient();
             var telemetry = factory.Telemetry;
@@ -70,7 +72,10 @@ namespace SMALT.Examples.AspNetCore.Tests
 
             var traceId = ActivityTraceId.CreateRandom();
             client.DefaultRequestHeaders.Add("traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
-            client.DefaultRequestHeaders.Add("tracestate", "vendor=sample");
+            if (traceState is not null)
+            {
+                client.DefaultRequestHeaders.Add("tracestate", traceState);
+            }
 
             using var response = await client.PostAsJsonAsync(
                 "/orders/queue", new CreateOrderRequest("ORD-4001", "express", 25m));
@@ -84,14 +89,16 @@ namespace SMALT.Examples.AspNetCore.Tests
             var process = Assert.Single(spans, a => a.OperationName == "ProcessOrder");
 
             Assert.Equal(traceId, producer.TraceId);
+            Assert.Equal(traceState, producer.TraceState);
             Assert.Equal("ORD-4001", producer.Tags["order.id"]);
             Assert.NotEqual(producer.TraceId, consumer.TraceId);
+            Assert.Null(consumer.TraceState);
             Assert.Equal(default, consumer.ParentSpanId);
             Assert.Equal(ActivityStatusCode.Unset, consumer.Status);
             var link = Assert.Single(consumer.Links);
             Assert.Equal(producer.TraceId, link.Context.TraceId);
             Assert.Equal(producer.SpanId, link.Context.SpanId);
-            Assert.Equal("vendor=sample", link.Context.TraceState);
+            Assert.Equal(traceState, link.Context.TraceState);
             Assert.Equal(consumer.TraceId, process.TraceId);
             Assert.Equal(consumer.SpanId, process.ParentSpanId);
             Assert.Equal("ORD-4001", process.Tags["order.id"]);

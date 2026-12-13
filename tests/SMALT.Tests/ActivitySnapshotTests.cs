@@ -63,12 +63,14 @@ namespace SMALT.Tests
                 links: new[] { link }, startTime: new DateTimeOffset(startTimeUtc));
             Assert.NotNull(activity);
             activity!.DisplayName = "Process order (display)";
+            activity.TraceStateString = "vendor=sample";
             activity.SetTag("order.id", 42);
             activity.AddEvent(spanEvent);
             activity.SetStatus(ActivityStatusCode.Error, "validation failed");
             // Set a deterministic end time before Stop; Stop keeps a non-zero duration.
             activity.SetEndTime(startTimeUtc + duration);
             activity.Stop();
+            activity.TraceStateString = "vendor=changed";
 
             var record = Assert.Single(telemetry.Activities);
 
@@ -88,6 +90,7 @@ namespace SMALT.Tests
 
             // Trace / span / parent identifiers.
             Assert.Equal(parentContext.TraceId, record.TraceId);
+            Assert.Equal("vendor=sample", record.TraceState);
             Assert.Equal(activity.SpanId, record.SpanId);
             Assert.Equal(parentContext.SpanId, record.ParentSpanId);
             // For a W3C context start the runtime synthesizes the parent-id string from the parent

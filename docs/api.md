@@ -45,6 +45,7 @@ A snapshot of an activity taken when it stops. SMALT requests `ActivitySamplingR
 | `StartTimeUtc` | `DateTime` | Start time in UTC. |
 | `Duration` | `TimeSpan` | Elapsed time reported by the stopped activity. |
 | `TraceId` | `ActivityTraceId` | W3C trace identifier. |
+| `TraceState` | `string?` | W3C trace state from `Activity.TraceStateString` at stop, or `null` if absent. |
 | `SpanId` | `ActivitySpanId` | W3C span identifier. |
 | `ParentSpanId` | `ActivitySpanId` | W3C parent span identifier supplied by the runtime. |
 | `Id` | `string` | Native activity ID, in the activity's ID format. |

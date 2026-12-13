@@ -23,6 +23,7 @@ namespace SMALT
             DateTime startTimeUtc,
             TimeSpan duration,
             ActivityTraceId traceId,
+            string? traceState,
             ActivitySpanId spanId,
             ActivitySpanId parentSpanId,
             string? parentId,
@@ -40,6 +41,7 @@ namespace SMALT
             StartTimeUtc = startTimeUtc;
             Duration = duration;
             TraceId = traceId;
+            TraceState = traceState;
             SpanId = spanId;
             ParentSpanId = parentSpanId;
             ParentId = parentId;
@@ -75,6 +77,9 @@ namespace SMALT
 
         /// <summary>The trace identifier of the activity.</summary>
         public ActivityTraceId TraceId { get; }
+
+        /// <summary>The W3C trace state from <see cref="Activity.TraceStateString"/> at stop, or <see langword="null"/> if absent.</summary>
+        public string? TraceState { get; }
 
         /// <summary>The span identifier of the activity.</summary>
         public ActivitySpanId SpanId { get; }

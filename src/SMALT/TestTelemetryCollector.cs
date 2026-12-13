@@ -192,6 +192,7 @@ namespace SMALT
                             activity.StartTimeUtc,
                             activity.Duration,
                             traceId,
+                            activity.TraceStateString,
                             spanId,
                             parentSpanId,
                             parentId,
