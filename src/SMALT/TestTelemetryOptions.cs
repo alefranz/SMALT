@@ -7,12 +7,10 @@ namespace SMALT
     /// Options for configuring which activity sources and meters are captured by <see cref="TestTelemetryCollector"/>.
     /// </summary>
     /// <remarks>
-    /// Selections take effect only while <see cref="TestTelemetryCollector.Create"/> is running
-    /// the configuration action: the collector freezes the selected names when configuration
-    /// completes, so calls on a retained instance after <c>Create</c> returns have no effect on
-    /// that collector's capture (api-decision.md §3). The type is sealed: subclassing reaches
-    /// nothing (the name sets are internal) and inheritance has no supported use — the freeze,
-    /// not the type boundary, is the mutation guarantee.
+    /// Selections take effect only while <see cref="TestTelemetryCollector.Create"/> runs the
+    /// configuration callback. The collector copies and freezes the selected names when
+    /// <see cref="TestTelemetryCollector.Create"/> returns, so later calls on a retained options
+    /// instance have no effect on that collector's capture.
     /// </remarks>
     public sealed class TestTelemetryOptions
     {
@@ -20,10 +18,17 @@ namespace SMALT
         internal readonly HashSet<string> Meters = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// Captures activities from the activity source with the specified exact name.
+        /// Captures completed activities from the activity source with the specified exact name.
         /// </summary>
-        /// <param name="name">The exact name of the activity source to capture.</param>
+        /// <param name="name">The exact ordinal name of the <see cref="System.Diagnostics.ActivitySource"/> to capture.</param>
         /// <returns>The current <see cref="TestTelemetryOptions"/> instance for chaining.</returns>
+        /// <remarks>
+        /// Names are matched using ordinal equality; wildcards and prefixes are treated literally.
+        /// Duplicate names are treated as a single selection.
+        /// </remarks>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="name"/> is <see langword="null"/>, empty, or consists only of whitespace.
+        /// </exception>
         public TestTelemetryOptions ListenToActivitySource(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
@@ -36,10 +41,18 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Captures measurements emitted by instruments of the meter with the specified exact name.
+        /// Captures raw measurements emitted by instruments of the meter with the specified exact name.
         /// </summary>
-        /// <param name="name">The exact name of the meter to capture.</param>
+        /// <param name="name">The exact ordinal name of the <see cref="System.Diagnostics.Metrics.Meter"/> to capture.</param>
         /// <returns>The current <see cref="TestTelemetryOptions"/> instance for chaining.</returns>
+        /// <remarks>
+        /// Subscribes to all instruments published by the selected meter. Names are matched using
+        /// ordinal equality; wildcards and prefixes are treated literally, and duplicate names are
+        /// treated as a single selection.
+        /// </remarks>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="name"/> is <see langword="null"/>, empty, or consists only of whitespace.
+        /// </exception>
         public TestTelemetryOptions ListenToMeter(string name)
         {
             if (string.IsNullOrWhiteSpace(name))

@@ -5,12 +5,12 @@ using System.Diagnostics;
 namespace SMALT
 {
     /// <summary>
-    /// A snapshot of an activity that completed (stopped) during capture. The entries are copied
-    /// at the stop boundary; tag values remain shared references with the caller (the recorded
-    /// value-sharing boundary, docs/design/api-decision.md §4). The collection surfaces implement
-    /// only the read-only collection interfaces — no mutable interface, generic or non-generic, is
-    /// implemented, so no cast or <c>SyncRoot</c> path reaches the backing storage (§4, decision c).
+    /// A read-only snapshot of an <see cref="Activity"/> captured when it stopped.
     /// </summary>
+    /// <remarks>
+    /// Tags, events, and links are copied at stop time into read-only snapshot collections.
+    /// Reference-type tag values remain shared references with the caller.
+    /// </remarks>
     public sealed class ActivityRecord
     {
         internal ActivityRecord(
@@ -79,54 +79,52 @@ namespace SMALT
         /// <summary>The span identifier of the activity.</summary>
         public ActivitySpanId SpanId { get; }
 
-        /// <summary>
-        /// The span identifier of the parent activity as supplied by the runtime at stop, or the
-        /// default value when the runtime has no W3C parent span id to supply. The collector
-        /// captures the runtime-supplied value without repairing caller-cached values; the read
-        /// order is <c>TraceId</c>, <c>ParentId</c>, <c>ParentSpanId</c>.
-        /// </summary>
+        /// <summary>The parent span identifier supplied by the runtime at stop time.</summary>
+        /// <remarks>
+        /// Returns the runtime-supplied <see cref="Activity.ParentSpanId"/> value (or the default
+        /// value when no W3C parent span identifier is present) without modifying caller-cached
+        /// values.
+        /// </remarks>
         public ActivitySpanId ParentSpanId { get; }
 
         /// <summary>
-        /// The parent ID string supplied by the runtime (<see cref="Activity.ParentId"/>) at stop,
-        /// or <see langword="null"/> when the runtime has no parent supply. The collector captures
-        /// the runtime-supplied string verbatim, including any caller-cached value.
+        /// The parent identifier string supplied by the runtime (<see cref="Activity.ParentId"/>)
+        /// at stop time, or <see langword="null"/> when none is present.
         /// </summary>
+        /// <remarks>
+        /// Captures the runtime-supplied string verbatim, including any caller-cached value.
+        /// </remarks>
         public string? ParentId { get; }
 
-        /// <summary>
-        /// The activity's native ID string (<see cref="Activity.Id"/>) captured at stop: the W3C ID
-        /// (<c>00-{traceId}-{spanId}-{flags}</c>) for a W3C activity, or the hierarchical ID for a
-        /// hierarchical activity.
-        /// </summary>
+        /// <summary>The native identifier string (<see cref="Activity.Id"/>) captured at stop time.</summary>
+        /// <remarks>
+        /// Holds the W3C identifier (<c>00-{traceId}-{spanId}-{flags}</c>) for W3C activities, or
+        /// the hierarchical identifier for hierarchical activities.
+        /// </remarks>
         public string Id { get; }
 
-        /// <summary>
-        /// The tags set on the activity, copied at stop time. Duplicate keys collapse to the last
-        /// value per key (§4 decision); null-key entries — which the runtime permits — are skipped,
-        /// so one malformed entry does not abort the capture (§4 null-key decision). The entries
-        /// are copied; the tag values remain shared references with the caller. The surface
-        /// implements only <see cref="IReadOnlyDictionary{TKey, TValue}"/>; no mutable dictionary
-        /// interface is reachable.
-        /// </summary>
+        /// <summary>The tags set on the activity, copied at stop time.</summary>
+        /// <remarks>
+        /// Duplicate keys collapse to the last value per key, and <see langword="null"/>-key entries
+        /// are skipped. Tag entries are copied into a read-only dictionary, while reference-type
+        /// tag values remain shared references with the caller.
+        /// </remarks>
         public IReadOnlyDictionary<string, object?> Tags { get; }
 
-        /// <summary>
-        /// The span events added to the activity, copied at stop time into <see cref="ActivityEventRecord"/>
-        /// entries (§4 decision d): each entry's tag entries are copied into a read-only dictionary,
-        /// isolated from writes through the emitter's original structs, while the tag values remain
-        /// shared references with the caller (§4 value-sharing boundary). The surface implements only
-        /// <see cref="IReadOnlyList{T}"/>; no mutable list interface is reachable.
-        /// </summary>
+        /// <summary>The span events added to the activity, copied at stop time.</summary>
+        /// <remarks>
+        /// Each <see cref="ActivityEventRecord"/> copies its event tag entries into a read-only
+        /// dictionary isolated from writes through the emitter's original structs, while
+        /// reference-type tag values remain shared references with the caller.
+        /// </remarks>
         public IReadOnlyList<ActivityEventRecord> SpanEvents { get; }
 
-        /// <summary>
-        /// The links added to the activity, copied at stop time into <see cref="ActivityLinkRecord"/>
-        /// entries (§4 decision d): each entry's tag entries are copied into a read-only dictionary,
-        /// isolated from writes through the emitter's original structs, while the tag values remain
-        /// shared references with the caller (§4 value-sharing boundary). The surface implements only
-        /// <see cref="IReadOnlyList{T}"/>; no mutable list interface is reachable.
-        /// </summary>
+        /// <summary>The links added to the activity, copied at stop time.</summary>
+        /// <remarks>
+        /// Each <see cref="ActivityLinkRecord"/> copies its link tag entries into a read-only
+        /// dictionary isolated from writes through the emitter's original structs, while
+        /// reference-type tag values remain shared references with the caller.
+        /// </remarks>
         public IReadOnlyList<ActivityLinkRecord> Links { get; }
     }
 }

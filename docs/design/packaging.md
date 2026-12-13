@@ -18,6 +18,10 @@
   portable PDBs map source locations to the package's exact repository commit.
   Publish repository metadata, embed untracked sources in PDBs, and enable
   deterministic source paths on GitHub Actions builds.
+- Generate XML documentation (`GenerateDocumentationFile`) and ship
+  `lib/net10.0/SMALT.xml` alongside `SMALT.dll` in the `.nupkg` for consumer
+  IntelliSense, keeping internal helper types out of the XML documentation and
+  verifying the packed file in [ci/verify-packed-consumer.sh](../../ci/verify-packed-consumer.sh).
 
 See the [project file](../../src/SMALT/SMALT.csproj) for the manifest, the
 [compatibility page](../support.md) for supported runtimes, and the

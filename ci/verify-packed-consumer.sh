@@ -18,16 +18,20 @@
 #      dependencies);
 #   6. the SMALT.dll in the restored package is byte-identical (sha256) to
 #      the DLL the pack step just built;
-#   7. the restored .nupkg in the isolated cache is byte-identical (sha256)
+#   7. lib/net10.0/SMALT.xml is present in the freshly packed .nupkg as
+#      well-formed XML documenting public members, and both the packed and
+#      restored XML files are byte-identical (sha256) to the freshly built
+#      SMALT.xml;
+#   8. the restored .nupkg in the isolated cache is byte-identical (sha256)
 #      to the freshly packed feed artifact — the COMPLETE package, not just
 #      the DLL (a same-version feed nupkg that differs in any other file —
 #      README, nuspec, licence — would otherwise pass the DLL check);
-#   8. .nupkg.metadata in the isolated cache records the local feed as its
+#   9. .nupkg.metadata in the isolated cache records the local feed as its
 #      restoring source;
-#   9. ci/packed-consumer/NuGet.config and examples/NuGet.config declare
+#  10. ci/packed-consumer/NuGet.config and examples/NuGet.config declare
 #      <clear /> and <packageSourceMapping> binding SMALT exclusively to
 #      smalt-local and * to nuget.org;
-#  10. a competing-source restore probe (substituting a modified same-version
+#  11. a competing-source restore probe (substituting a modified same-version
 #      SMALT .nupkg for nuget.org in an isolated cache) still resolves the
 #      byte-identical local feed package for both NuGet.config files.
 #
@@ -148,7 +152,40 @@ if [ "$pack_hash" != "$cache_hash" ]; then
 fi
 ok "SMALT.dll is byte-identical to the fresh pack (sha256 $pack_hash)"
 
-# 7. The complete restored package is byte-identical to the fresh feed
+# 7. lib/net10.0/SMALT.xml is present in the .nupkg, well-formed, and
+#    byte-identical to the fresh pack in both the .nupkg and restored cache.
+pack_xml="$pack_bin/SMALT.xml"
+cache_xml="$cache_dir/lib/net10.0/SMALT.xml"
+[ -f "$pack_xml" ] || fail "fresh pack XML documentation missing: $pack_xml"
+[ -f "$cache_xml" ] || fail "restored package has no lib/net10.0/SMALT.xml"
+pack_xml_hash="$(sha256sum "$pack_xml" | awk '{print $1}')"
+cache_xml_hash="$(sha256sum "$cache_xml" | awk '{print $1}')"
+if [ "$pack_xml_hash" != "$cache_xml_hash" ]; then
+    fail "restored SMALT.xml differs from the fresh pack (sha256 $cache_xml_hash != $pack_xml_hash)"
+fi
+python3 - "$nupkg" "$pack_xml_hash" <<'PY'
+import hashlib, sys, xml.etree.ElementTree as ET, zipfile
+
+nupkg_path, expected_hash = sys.argv[1], sys.argv[2]
+entry = "lib/net10.0/SMALT.xml"
+with zipfile.ZipFile(nupkg_path, "r") as zf:
+    if entry not in zf.namelist():
+        sys.exit(f"FAIL: {entry} missing from {nupkg_path}")
+    xml_bytes = zf.read(entry)
+
+packed_hash = hashlib.sha256(xml_bytes).hexdigest()
+if packed_hash != expected_hash:
+    sys.exit(f"FAIL: packed {entry} differs from fresh pack (sha256 {packed_hash} != {expected_hash})")
+
+root = ET.fromstring(xml_bytes)
+members = root.findall("./members/member")
+if not members:
+    sys.exit(f"FAIL: {entry} has no <members>/<member> entries")
+
+print(f"ok: {entry} is present in the .nupkg and byte-identical to the fresh pack (sha256 {packed_hash}, {len(members)} documented members)")
+PY
+
+# 8. The complete restored package is byte-identical to the fresh feed
 #    artifact. NuGet keeps the restored .nupkg itself in the isolated cache;
 #    comparing it covers every file the package carries — a same-version feed
 #    nupkg missing, say, the declared README would otherwise still pass check
@@ -166,7 +203,7 @@ if [ "$feed_pkg_hash" != "$cache_pkg_hash" ]; then
 fi
 ok "restored .nupkg is byte-identical to the fresh pack (sha256 $feed_pkg_hash)"
 
-# 8. .nupkg.metadata records the local feed as the restoring source.
+# 9. .nupkg.metadata records the local feed as the restoring source.
 metadata_file="$cache_dir/.nupkg.metadata"
 [ -f "$metadata_file" ] || fail "restored package metadata missing: $metadata_file"
 python3 - "$metadata_file" "$feed" <<'PY'
@@ -184,9 +221,9 @@ if os.path.realpath(src) != expected_feed:
 print(f"ok: .nupkg.metadata records local feed source ({src})")
 PY
 
-# 9 & 10. Validate <packageSourceMapping> in both NuGet.config files and prove
-#         offline against a competing same-version package on nuget.org that
-#         both configs bind SMALT exclusively to smalt-local.
+# 10 & 11. Validate <packageSourceMapping> in both NuGet.config files and prove
+#          offline against a competing same-version package on nuget.org that
+#          both configs bind SMALT exclusively to smalt-local.
 python3 - "$repo_root" "$feed" "$nupkg" "$expected_version" "$feed_pkg_hash" "$work_tmp" <<'PY'
 import hashlib, json, os, subprocess, sys, xml.etree.ElementTree as ET, zipfile
 
