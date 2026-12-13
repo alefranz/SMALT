@@ -255,10 +255,41 @@ public sealed class OrdersApiFactory : WebApplicationFactory<Program>
 }
 ```
 
-The sample's `ProcessOrder` activity stops before the synchronous endpoint writes its response. You can inspect it as soon as the HTTP call completes. Pair `builder.UseTestLogging()` from `MELT.AspNetCore` with `factory.GetTestLoggerSink()` to correlate the span with log entries.
+### Separate span details from metric tags
 
-To test middleware, listen to the `Microsoft.AspNetCore` activity source and the `Microsoft.AspNetCore.Hosting` meter. Check the server span and `http.server.request.duration` separately. Setting an attribute on `Activity.Current` does not add it to the metric. The sample also sets the metric tag through `IHttpMetricsTagsFeature`.
+The sample's `ProcessOrder` activity stops before `POST /orders` writes its response. You can inspect it as soon as the HTTP call completes. Pair `builder.UseTestLogging()` from `MELT.AspNetCore` with `factory.GetTestLoggerSink()` to correlate the span with log entries.
 
-The response can arrive before the server span stops or the duration measurement is recorded. A queued order can also fail after the endpoint returns HTTP 202. Wait for the work to finish before asserting or clearing records. Where the app exposes no completion signal, the [pipeline tests](../examples/SMALT.Examples.AspNetCore.Tests/OrderPipelineTests.cs) use a bounded wait for the relevant records. The [queue depth test](../examples/SMALT.Examples.AspNetCore.Tests/OrderMetricsTests.cs) controls the queue directly so the worker cannot drain it between pulls.
+The span keeps the order ID and original order type. The `orders.processed` counter omits the ID and limits `order.type` to `standard`, `express` or `other`. The [endpoint tests](../examples/SMALT.Examples.AspNetCore.Tests/OrdersEndpointTests.cs) submit a custom type to check both sides of that rule.
 
-[Minimal ASP.NET Core sample app](../examples/SMALT.Examples.AspNetCore/Program.cs) · [WebApplicationFactory integration tests](../examples/SMALT.Examples.AspNetCore.Tests/OrdersEndpointTests.cs)
+### Check middleware and request isolation
+
+The [pipeline tests](../examples/SMALT.Examples.AspNetCore.Tests/OrderPipelineTests.cs) use the [unreleased APIs](release-notes.md#unreleased). They listen to the `Microsoft.AspNetCore` activity source and the `Microsoft.AspNetCore.Hosting` meter. The response can arrive before hosting stops the server span or records `http.server.request.duration`, so the tests [wait for both records](guide.md#wait-for-background-work) before asserting or clearing them.
+
+The [middleware](../examples/SMALT.Examples.AspNetCore/Program.cs) sets `order.channel` on the server activity and separately through `IHttpMetricsTagsFeature` on the duration histogram. It maps unknown channels to `other`. The tests check the channel on both signals for successful and rejected requests.
+
+With `X-Sample-Region: west`, the server puts `sample.region` in baggage. The child inherits it without adding a tag to either span or the duration metric. Send a second request without the header and check that its baggage is empty for that key. The first request's snapshots still hold `west`.
+
+### Follow queued work across traces
+
+`POST /orders/queue` returns HTTP 202 once the order is enqueued. The [worker](../examples/SMALT.Examples.AspNetCore/OrderWorker.cs) starts a new trace and links its consumer activity to the producer. After the consumer stops, compare the link with the producer in the factory's collector.
+
+```csharp
+var telemetry = factory.Telemetry;
+await telemetry.WaitUntilAsync(
+    t => t.Activities.Any(a => a.Kind == ActivityKind.Consumer),
+    TimeSpan.FromSeconds(5));
+
+var spans = telemetry.Activities;
+var producer = Assert.Single(spans, a => a.Kind == ActivityKind.Producer);
+var consumer = Assert.Single(spans, a => a.Kind == ActivityKind.Consumer);
+var link = Assert.Single(consumer.Links);
+Assert.NotEqual(producer.TraceId, consumer.TraceId);
+Assert.Equal(producer.TraceId, link.Context.TraceId);
+Assert.Equal(producer.SpanId, link.Context.SpanId);
+Assert.Equal(producer.TraceState, link.Context.TraceState);
+Assert.Null(consumer.TraceState);
+```
+
+The pipeline tests send requests with and without `tracestate`. They also check that an invalid amount produces error statuses on the consumer and its `ProcessOrder` child, an exception event on the child and an `orders.failed` measurement, even though the HTTP request succeeded.
+
+For a deterministic gauge test, the [queue depth test](../examples/SMALT.Examples.AspNetCore.Tests/OrderMetricsTests.cs) creates a channel without starting the worker. It pulls `orders.queue.depth` before and after removing an order and checks that the `ObservableGauge<int>` reports 1 then 0.

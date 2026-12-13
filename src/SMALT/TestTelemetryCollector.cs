@@ -375,10 +375,20 @@ namespace SMALT
         }
 
         /// <summary>
-        /// Checks the condition immediately and again when the captured records change.
-        /// The condition should read snapshots without changing the collector. Waiting never
-        /// pulls observable instruments. The timeout applies across all changes.
+        /// Waits until the captured records satisfy a condition.
         /// </summary>
+        /// <param name="condition">A quick, read-only check of the collector's snapshots.</param>
+        /// <param name="timeout">The time budget across all checks. Use <see cref="TimeSpan.Zero"/>
+        /// for a single immediate check.</param>
+        /// <param name="cancellationToken">A token that can cancel the wait.</param>
+        /// <remarks>
+        /// Checks existing records immediately and rechecks after captures or <see cref="Clear"/>.
+        /// Several changes can trigger a single check. Waiting never pulls observable instruments.
+        /// Neither cancellation nor timeout can interrupt a running condition.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="condition"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The timeout is negative or the remaining
+        /// wait exceeds the runtime timer limit of 4,294,967,294 milliseconds.</exception>
         /// <exception cref="TimeoutException">The condition was not met within the timeout.</exception>
         /// <exception cref="OperationCanceledException">The caller cancelled the wait.</exception>
         /// <exception cref="ObjectDisposedException">The collector was disposed while waiting or before the wait began.</exception>

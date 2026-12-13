@@ -38,6 +38,13 @@ Copy activity data in the stop callback and measurement data in the
 measurement callback. When the stop callback appends a record, it is visible
 before `Stop()` returns, unless cleared. Measurements retain their original
 numeric type and instrument metadata for assertions on raw values.
+Capture the concrete type with `instrument.GetType()` so tests can distinguish
+instruments that emit values of the same type without retaining the instrument.
+
+Read `Activity.TraceStateString` at stop and copy the visible baggage separately
+from tags. Keep the first entry for each ordinal baggage key because local
+entries precede inherited ones. Later changes to the activity or its parent
+leave the snapshot intact.
 
 - **a.** Duplicate tag keys keep their last value.
 - **b.** Tag entries are copied and their values are shared. Arbitrary tag objects
@@ -66,6 +73,12 @@ on, such as `Recorded` (`0x01`). [Example assertion](../testing-patterns.md#chec
 - Reads return stable copies of the buffers. Appends, reads and `Clear()` share
   a gate so a reader sees complete records. Ordering between concurrent
   emissions is the order in which their appends acquire the gate.
+- `WaitUntilAsync` subscribes to changes under the same gate before evaluating
+  the condition outside it. A capture during the check can therefore wake the
+  waiter. Several changes can lead to one recheck, so wait for a condition
+  that stays true until the test acts on it. Appends and resets wake all
+  current waiters. Disposal wakes them to observe disposal. Waiting leaves
+  observable callbacks idle. [Wait tests](../../tests/SMALT.Tests/CollectorWaitTests.cs)
 - `Clear()` atomically empties both buffers while leaving selection and
   listeners active. An append ordered before the reset is cleared and one
   ordered after it survives. Previously returned snapshots remain usable.

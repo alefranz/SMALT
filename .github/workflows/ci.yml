@@ -35,7 +35,7 @@ jobs:
             10.0.x
             11.0.x
 
-      # Core suite (133 tests, net10.0) on the .NET 10 runtime.
+      # Core suite (net10.0) on the .NET 10 runtime.
       - name: Core suite
         run: dotnet test SMALT.slnx
 
@@ -61,7 +61,6 @@ jobs:
       - name: Anti-masking checks
         run: bash ci/verify-packed-consumer.sh
 
-      # The executable examples consume the same fresh pack (16 tests, plus
-      # the MELT correlation test).
+      # The core, MELT and ASP.NET Core examples consume the same fresh pack.
       - name: Examples against the fresh pack
         run: dotnet test examples/SMALT.Examples.slnx
