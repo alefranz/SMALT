@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -50,6 +51,7 @@ namespace SMALT.Examples.AspNetCore.Tests
 
             var measurement = Assert.Single(_factory.Telemetry.Measurements);
             Assert.Equal("orders.processed", measurement.InstrumentName);
+            Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);
             Assert.Equal(1L, Assert.IsType<long>(measurement.Value));
             Assert.Equal("standard", Assert.IsType<string>(measurement.Tags["order.type"]));
 

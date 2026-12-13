@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -52,6 +53,7 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal(server.SpanId, process.ParentSpanId);
 
             var duration = Assert.Single(http.Measurements, m => m.InstrumentName == "http.server.request.duration");
+            Assert.Equal(typeof(Histogram<double>), duration.InstrumentType);
             Assert.Equal("s", duration.Unit);
             Assert.True(Assert.IsType<double>(duration.Value) >= 0);
             Assert.Equal("/orders", duration.Tags["http.route"]);

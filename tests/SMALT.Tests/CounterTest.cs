@@ -21,6 +21,7 @@ namespace SMALT.Tests
             // Assert
             var measurement = Assert.Single(telemetry.Measurements);
             Assert.Equal("orders.processed", measurement.InstrumentName);
+            Assert.Equal(typeof(Counter<long>), measurement.InstrumentType);
             Assert.IsType<long>(measurement.Value);
             Assert.Equal(5L, measurement.Value);
             Assert.Equal("standard", measurement.Tags["order.type"]);

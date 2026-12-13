@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 
@@ -5,7 +6,7 @@ namespace SMALT
 {
     /// <summary>
     /// A raw measurement emitted by an instrument of a selected <see cref="Meter"/> during capture.
-    /// The instrument's identity (meter name, name, unit, description) and the emission's tags
+    /// The instrument's identity (meter name, name, type, unit, description) and the emission's tags
     /// are copied at emission time; tag values remain shared references with the caller
     /// (docs/design/api-decision.md §4).
     /// </summary>
@@ -14,6 +15,7 @@ namespace SMALT
         internal MeasurementRecord(
             string meterName,
             string instrumentName,
+            Type instrumentType,
             string? unit,
             string? description,
             object value,
@@ -21,6 +23,7 @@ namespace SMALT
         {
             MeterName = meterName;
             InstrumentName = instrumentName;
+            InstrumentType = instrumentType;
             Unit = unit;
             Description = description;
             Value = value;
@@ -32,6 +35,9 @@ namespace SMALT
 
         /// <summary>The name of the instrument that emitted the measurement.</summary>
         public string InstrumentName { get; }
+
+        /// <summary>The concrete instrument type, such as <c>typeof(ObservableGauge&lt;int&gt;)</c>.</summary>
+        public Type InstrumentType { get; }
 
         /// <summary>The unit declared by the instrument, or <see langword="null"/> when it declares none.</summary>
         public string? Unit { get; }

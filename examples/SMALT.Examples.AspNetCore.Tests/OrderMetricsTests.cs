@@ -26,13 +26,15 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.True(queue.Reader.TryRead(out _));
             telemetry.PullObservableInstruments();
 
-            Assert.Collection(telemetry.Measurements,
-                first =>
-                {
-                    Assert.Equal("orders.queue.depth", first.InstrumentName);
-                    Assert.Equal("{order}", first.Unit);
-                    Assert.Equal(1, Assert.IsType<int>(first.Value));
-                },
+            var readings = telemetry.Measurements;
+            Assert.All(readings, reading =>
+            {
+                Assert.Equal("orders.queue.depth", reading.InstrumentName);
+                Assert.Equal(typeof(ObservableGauge<int>), reading.InstrumentType);
+                Assert.Equal("{order}", reading.Unit);
+            });
+            Assert.Collection(readings,
+                first => Assert.Equal(1, Assert.IsType<int>(first.Value)),
                 second => Assert.Equal(0, Assert.IsType<int>(second.Value)));
         }
     }

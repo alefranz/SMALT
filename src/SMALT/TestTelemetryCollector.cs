@@ -299,6 +299,7 @@ namespace SMALT
             var record = new MeasurementRecord(
                 instrument.Meter.Name,
                 instrument.Name,
+                instrument.GetType(),
                 instrument.Unit,
                 instrument.Description,
                 value,
