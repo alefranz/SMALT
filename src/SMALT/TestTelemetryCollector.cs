@@ -198,6 +198,7 @@ namespace SMALT
                             parentId,
                             id,
                             tags,
+                            CopyBaggage(activity),
                             new SnapshotList<ActivityEventRecord>(spanEvents),
                             new SnapshotList<ActivityLinkRecord>(links));
 
@@ -242,6 +243,21 @@ namespace SMALT
                 _meterListener.SetMeasurementEventCallback<decimal>((instrument, value, tags, state) => RecordMeasurement(instrument, value, tags));
                 _meterListener.Start();
             }
+        }
+
+        private static SnapshotDictionary<string, string?> CopyBaggage(Activity activity)
+        {
+            var copied = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var item in activity.Baggage)
+            {
+                // Local entries precede inherited entries with the same key.
+                if (item.Key != null)
+                {
+                    copied.TryAdd(item.Key, item.Value);
+                }
+            }
+
+            return new SnapshotDictionary<string, string?>(copied);
         }
 
         // Copies tag entries into the read-only snapshot dictionary, collapsing duplicate keys to

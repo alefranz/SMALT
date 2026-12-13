@@ -29,6 +29,7 @@ namespace SMALT
             string? parentId,
             string id,
             IReadOnlyDictionary<string, object?> tags,
+            IReadOnlyDictionary<string, string?> baggage,
             IReadOnlyList<ActivityEventRecord> spanEvents,
             IReadOnlyList<ActivityLinkRecord> links)
         {
@@ -47,6 +48,7 @@ namespace SMALT
             ParentId = parentId;
             Id = id;
             Tags = tags;
+            Baggage = baggage;
             SpanEvents = spanEvents;
             Links = links;
         }
@@ -115,6 +117,12 @@ namespace SMALT
         /// interface is reachable.
         /// </summary>
         public IReadOnlyDictionary<string, object?> Tags { get; }
+
+        /// <summary>
+        /// Baggage visible at stop, including inherited items. The first entry for each key
+        /// wins, matching <see cref="Activity.GetBaggageItem"/>. Null keys are skipped.
+        /// </summary>
+        public IReadOnlyDictionary<string, string?> Baggage { get; }
 
         /// <summary>
         /// The span events added to the activity, copied at stop time into <see cref="ActivityEventRecord"/>

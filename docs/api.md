@@ -51,6 +51,7 @@ A snapshot of an activity taken when it stops. SMALT requests `ActivitySamplingR
 | `Id` | `string` | Native activity ID, in the activity's ID format. |
 | `ParentId` | `string?` | Native parent ID supplied by the runtime, if present. |
 | `Tags` | `IReadOnlyDictionary<string, object?>` | Activity tag entries. |
+| `Baggage` | `IReadOnlyDictionary<string, string?>` | Baggage visible at stop, including inherited items. The first value for each key wins, as in `Activity.GetBaggageItem`. Null keys are skipped. |
 | `SpanEvents` | `IReadOnlyList<ActivityEventRecord>` | Events reported by the activity. |
 | `Links` | `IReadOnlyList<ActivityLinkRecord>` | Links reported by the activity. |
 

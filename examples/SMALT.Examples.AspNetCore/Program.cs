@@ -25,6 +25,12 @@ app.Use(async (context, next) =>
         _ => "other"
     };
 
+    // Baggage flows to child activities without adding span or metric tags.
+    if (context.Request.Headers["X-Sample-Region"] == "west")
+    {
+        Activity.Current?.SetBaggage("sample.region", "west");
+    }
+
     // Span attributes do not automatically become request duration metric tags.
     Activity.Current?.SetTag("order.channel", channel);
     context.Features.Get<IHttpMetricsTagsFeature>()?.Tags.Add(new("order.channel", channel));

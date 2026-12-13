@@ -30,6 +30,28 @@ namespace SMALT.Tests
     /// </summary>
     public class ActivitySnapshotTests
     {
+        [Fact]
+        public void Baggage_ChildOverridesParentAndRetainsInheritedValuesAtStop()
+        {
+            const string name = "SMALT.Tests.ActivitySnapshot.Baggage";
+            using var telemetry = TestTelemetryCollector.Create(options => options.ListenToActivitySource(name));
+            using var source = new ActivitySource(name);
+            using var parent = source.StartActivity("parent")!;
+            parent.SetBaggage("region", "west");
+            parent.SetBaggage("tenant", "sample");
+            using var child = source.StartActivity("child")!;
+            child.SetBaggage("region", "east");
+            child.Stop();
+
+            parent.SetBaggage("tenant", "changed");
+            child.SetBaggage("region", "changed");
+            var baggage = Assert.Single(telemetry.Activities).Baggage;
+            Assert.Equal("east", baggage["region"]);
+            Assert.Equal("sample", baggage["tenant"]);
+            Assert.False(baggage is IDictionary<string, string?>);
+            Assert.False(baggage is IDictionary);
+        }
+
         // ---- Acceptance 1: field fidelity --------------------------------------------------
 
         [Fact]

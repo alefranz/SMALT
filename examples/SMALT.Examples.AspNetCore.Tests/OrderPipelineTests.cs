@@ -34,13 +34,15 @@ namespace SMALT.Examples.AspNetCore.Tests
             };
             request.Headers.Add("traceparent", $"00-{traceId}-{parentId}-01");
             request.Headers.Add("X-Order-Channel", header);
+            request.Headers.Add("X-Sample-Region", "west");
 
             using var response = await client.SendAsync(request);
             Assert.Equal(status, response.StatusCode);
 
             // TestServer can return the response before hosting finishes the request.
-            await WaitUntilAsync(() => http.Activities.Any(a => a.Kind == ActivityKind.Server)
-                && http.Measurements.Any(m => m.InstrumentName == "http.server.request.duration"));
+            bool RequestCaptured() => http.Activities.Any(a => a.Kind == ActivityKind.Server)
+                && http.Measurements.Any(m => m.InstrumentName == "http.server.request.duration");
+            await WaitUntilAsync(RequestCaptured);
 
             var server = Assert.Single(http.Activities, a => a.Kind == ActivityKind.Server);
             Assert.Equal(traceId, server.TraceId);
@@ -59,6 +61,29 @@ namespace SMALT.Examples.AspNetCore.Tests
             Assert.Equal("/orders", duration.Tags["http.route"]);
             Assert.Equal((int)status, duration.Tags["http.response.status_code"]);
             Assert.Equal(expectedChannel, duration.Tags["order.channel"]);
+
+            const string region = "sample.region";
+            Assert.Equal("west", server.Baggage[region]);
+            Assert.Equal("west", process.Baggage[region]);
+            Assert.DoesNotContain(region, server.Tags.Keys);
+            Assert.DoesNotContain(region, process.Tags.Keys);
+            Assert.DoesNotContain(region, duration.Tags.Keys);
+
+            http.Clear();
+            factory.Telemetry.Clear();
+            using var secondResponse = await client.PostAsJsonAsync(
+                "/orders", new CreateOrderRequest("ORD-3002", "standard", amount));
+            Assert.Equal(status, secondResponse.StatusCode);
+            await WaitUntilAsync(RequestCaptured);
+
+            var secondServer = Assert.Single(http.Activities, a => a.Kind == ActivityKind.Server);
+            var secondProcess = Assert.Single(factory.Telemetry.Activities);
+            Assert.Equal("ProcessOrder", secondProcess.OperationName);
+            Assert.Equal(secondServer.SpanId, secondProcess.ParentSpanId);
+            Assert.DoesNotContain(region, secondServer.Baggage.Keys);
+            Assert.DoesNotContain(region, secondProcess.Baggage.Keys);
+            Assert.Equal("west", server.Baggage[region]);
+            Assert.Equal("west", process.Baggage[region]);
         }
 
         [Theory]
